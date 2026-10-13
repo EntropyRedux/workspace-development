@@ -314,6 +314,42 @@ const RULES = [
     regex: /catch\s*(\([^\)]*\))?\s*\{\s*console\.(error|warn|log)\([^)]*\);\s*\}/g,
     appliesTo: () => true,
   },
+  // PILLAR 10: Efficiency, Performance & Resource Utilization
+  {
+    id: 'P10-MISSING-DEBOUNCE',
+    pillar: 10,
+    pillarName: 'Efficiency, Performance & Resource Utilization',
+    severity: 'MEDIUM',
+    description: 'High-frequency user input onChange/onInput directly executing IPC/fetch without debounce or throttle.',
+    regex: /(on(Change|Input)\s*=\s*\{?\s*\(\s*[a-zA-Z0-9_]*\s*\)\s*=>\s*(invoke|fetch|axios))/g,
+    appliesTo: (file) => !isMockFixturePath(file) && !isToolingPath(file),
+  },
+  {
+    id: 'P10-NESTED-ARRAY-SCAN',
+    pillar: 10,
+    pillarName: 'Efficiency, Performance & Resource Utilization',
+    severity: 'MEDIUM',
+    description: 'Nested linear collection scan (.find/.filter inside .map/.forEach) creating O(N^2) complexity hot-path.',
+    regex: /\.(map|forEach|filter)\s*\([^)]*=>[^)]*\.(find|filter|indexOf|includes)\s*\(/g,
+    appliesTo: (file) => !isMockFixturePath(file) && !isToolingPath(file),
+  },
+  {
+    id: 'P10-UNBOUNDED-EVENT-STREAM',
+    pillar: 10,
+    pillarName: 'Efficiency, Performance & Resource Utilization',
+    severity: 'HIGH',
+    description: 'Unbounded reactive subscribe without unsubscription teardown hook or lifecycle binding.',
+    regex: /\.subscribe\s*\((?!.*unsubscribe)/g,
+    appliesTo: (file) => {
+      if (isMockFixturePath(file) || isToolingPath(file)) return false;
+      try {
+        const text = fs.readFileSync(file, 'utf8');
+        return !text.includes('unsubscribe') && !text.includes('takeUntil');
+      } catch {
+        return false;
+      }
+    },
+  },
 ];
 
 // Execute scan
@@ -323,7 +359,7 @@ const stats = {
   totalFiles: filesToScan.length,
   totalViolations: 0,
   bySeverity: { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 },
-  byPillar: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 },
+  byPillar: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 },
 };
 
 for (const file of filesToScan) {

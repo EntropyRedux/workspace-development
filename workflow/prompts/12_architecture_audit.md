@@ -80,7 +80,14 @@ Read the attached Project Brief (generated-documents/context/project_brief_v1.0.
 * Is a single unified icon library standard enforced across all views?
 * Are standard reusable surface primitives (Panels, Modals, Popovers, Action Bars) specified?
 
-8. DOCUMENTATION & CLARITY
+8. EFFICIENCY, PERFORMANCE & RESOURCE BUDGETING
+* Are debounce or throttling strategies specified for high-frequency user interactions, search bars, and event listeners?
+* Does the data model anticipate collection scale, requiring keyed/indexed O(1) lookups over nested O(N^2) array scans?
+* Are expensive derivations or heavy visual subtrees slated for strategic memoization?
+* Are heavy computational workloads (large payload parsing, text processing, crypto) explicitly planned off the main UI thread?
+* Does the design account for backward-compatible migration of user data when canonical contracts evolve?
+
+9. DOCUMENTATION & CLARITY
 * Are architectural decisions documented with explicit reasoning and alternatives considered?
 * Are open questions clearly identified for human decision?
 * Is the brief specific enough for an AI agent to build from without ambiguity or interpretation drift?

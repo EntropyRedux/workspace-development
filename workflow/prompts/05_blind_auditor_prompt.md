@@ -79,12 +79,12 @@ Assemble all verified violations into the Raw Findings Report.
 
 ---
 
-## 5. THE 9 AUDIT PILLARS REFERENCE CHECKLIST
+## 5. THE 10 AUDIT PILLARS REFERENCE CHECKLIST
 
-1. **Production Ship Readiness & Mock Quarantine (CRITICAL):**  
-   Zero inline fallback mock arrays or synthetic lists (`MOCK_*`, `INITIAL_*`, `DEFAULT_*`). Collections initialize empty (`[]` or `null`). All initial mocks reside strictly in `mocks/` or `src/__fixtures__/` and are cataloged in `living_context.md`. Mocks scheduled for clearing this session must be unlinked and physically deleted from disk.
-2. **Universal Presenter Purity & Architectural Separation (CRITICAL):**  
-   Visual UI views (`*View.tsx`, `*Screen.kt`, `*.xaml`) are 100% pure UI driven strictly by typed props. Zero direct native IPC calls (`invoke()`), direct network fetches, or embedded business polling loops inside visual views. God-Objects mixing UI, state, and API loops are strictly prohibited.
+1. **Production Ship Readiness, Mock Quarantine & Schema Evolution (CRITICAL):**  
+   Zero inline fallback mock arrays or synthetic lists (`MOCK_*`, `INITIAL_*`, `DEFAULT_*`). Collections initialize empty (`[]` or `null`). All initial mocks reside strictly in `mocks/` or `src/__fixtures__/` and are cataloged in `living_context.md`. Mocks scheduled for clearing this session must be unlinked and physically deleted from disk. Any schema alteration in `contracts/data_shapes.ts` must provide a backward-compatible migration path for existing persisted stores.
+2. **Universal Presenter Purity, Design Tokens & Accessibility (CRITICAL):**  
+   Visual UI views (`*View.tsx`, `*Screen.kt`, `*.xaml`) are 100% pure UI driven strictly by typed props. Zero direct native IPC calls (`invoke()`), direct network fetches, or embedded business polling loops inside visual views. God-Objects mixing UI, state, and API loops are strictly prohibited. Presenters must consume theme tokens rather than hardcoded hex color codes, with accessible keyboard navigation (focus indicators, tab ordering, keydown handlers) and semantic labelling.
 3. **Programming Best Practices & Quality (HIGH):**  
    Strict typing across all layers (zero `any`, zero unvetted type assertions). Explicit resource teardown (listeners, intervals, workers, subscriptions must unsubscribe on unmount).
 4. **Modularity & Open Plugin Extensibility (MEDIUM):**  
@@ -97,8 +97,15 @@ Assemble all verified violations into the Raw Findings Report.
    Every autonomous background process (autosave, sync, poller, watcher) MUST have an independent user-facing toggle in the Settings panel under an "Experimental Settings" / "Advanced" section (hidden by default).
 8. **Deep Security, Sandboxing & Attack Surface (CRITICAL):**  
    Token authorization on IPC endpoints, canonical filesystem path whitelisting, and strict sanitization of shell metacharacters (`&`, `|`, `;`, `` ` ``, `$`, `\n`, `\r`). Client secrets/keys stored securely; raw markdown sanitized via DOMPurify.
-9. **Validation, Resilient Error Handling & User Notifications (CRITICAL):**  
-   Runtime schema validation (Zod) on all inputs, forms, and IPC boundary payloads. Zero silent error swallowing (empty `catch {}` or silent `null` fallbacks). Async operations must dispatch 3-state visual feedback (loading state, success toast, actionable error alert). Major visual canvases wrapped in UI Error Boundaries.
+9. **Validation, Resilient Error Handling & Diagnostic Observability (CRITICAL):**  
+   Runtime schema validation (Zod) on all inputs, forms, and IPC boundary payloads. Zero silent error swallowing (empty `catch {}` or silent `null` fallbacks). Async operations must dispatch 3-state visual feedback (loading state, success toast, actionable error alert). Major visual canvases wrapped in UI Error Boundaries. Errors must write structured, sanitized diagnostic telemetry to a rolling local log or in-memory ring buffer for supportability.
+10. **Efficiency, Performance & Resource Utilization (HIGH):**  
+    Computational economy and non-blocking execution across reactive streams and rendering lifecycles:
+    * Debouncing or throttling mandatory on reactive user inputs, search streams, and high-frequency event listeners before firing state mutations or IPC/network dispatches.
+    * Keyed/hash-map index lookups ($O(1)$) required in place of nested $O(N^2)$ array iterations across unbounded data collections.
+    * Expensive derived projections and visual tree re-renders must be strategically memoized (`useMemo`, computed selectors).
+    * Heavy computational workloads (large JSON parsing, text regex pipelines, crypto) must be offloaded to background workers or yielded across microtasks, never blocking the main UI thread.
+    * Reactive subscriptions (RxJS, EventBuses, WebSockets) must enforce explicit lifecycle termination (`takeUntilDestroyed`, `.unsubscribe()`).
 
 ---
 

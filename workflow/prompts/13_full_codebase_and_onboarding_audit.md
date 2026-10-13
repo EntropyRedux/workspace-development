@@ -54,17 +54,18 @@ Phase 2: Complete Codebase Manifest & Inventory
 * Traverse the directory tree across all source folders (`src/`, `lib/`, `tests/`, etc.).
 * Count files, identify architectural layers, and catalog all third-party dependencies in manifest files (`package.json`, `Cargo.toml`).
 
-Phase 3: Systematic Targeted Grep Sweeps (The 9 Pillars)
+Phase 3: Systematic Targeted Grep Sweeps (The 10 Pillars)
 Scan regex patterns across all source trees for anti-patterns:
-* Pillar 1: `MOCK_`, `INITIAL_`, `DEFAULT_`, inline fallback arrays in components or stores.
-* Pillar 2: `invoke\(`, `fetch\(`, `window\.`, `localStorage` inside pure UI views (`*View.tsx`, `*Screen.kt`, `*.xaml`).
+* Pillar 1: `MOCK_`, `INITIAL_`, `DEFAULT_`, inline fallback arrays in components or stores, un-migrated schema mutations.
+* Pillar 2: `invoke\(`, `fetch\(`, `window\.`, `localStorage` inside pure UI views (`*View.tsx`, `*Screen.kt`, `*.xaml`), hardcoded colors/spacing bypassing design tokens, missing accessibility labels.
 * Pillar 3: `:\s*any`, `as\s*any`, un-cleared intervals (`setInterval`), listeners without teardown (`removeEventListener`).
 * Pillar 4: Cross-boundary private imports; closed switch statements in extensible command/formula engines.
 * Pillar 5: Unapproved dependencies or redundant packages.
 * Pillar 6: Uncalled exports, dead routes, or features disconnected from project scope.
 * Pillar 7: Autonomous intervals, watchers, or sync loops lacking a toggle in Settings -> Experimental (hidden by default).
 * Pillar 8: `eval\(`, `new\s+Function`, raw shell exec, un-whitelisted filesystem paths, IPC endpoints lacking token validation.
-* Pillar 9: Empty catch blocks `catch\s*\([^\)]*\)\s*\{\s*\}`, silent null returns, unvalidated boundary payloads, async operations lacking observable toast feedback, unhandled UI error boundaries.
+* Pillar 9: Empty catch blocks `catch\s*\([^\)]*\)\s*\{\s*\}`, silent null returns, unvalidated boundary payloads, async operations lacking observable toast feedback, unhandled UI error boundaries, un-structured console.* calls in production.
+* Pillar 10: Missing debouncing/throttling on reactive inputs (`onChange`/`onInput` directly calling network/IPC), nested $O(N^2)$ array iterations (`.find`/`.filter` inside `.map`), unbounded event subscriptions lacking teardown, unnecessary re-renders/missing memoization, blocking main-thread I/O.
 
 Phase 4: Line-by-Line Context Inspection
 * Inspect 20–50 lines of context around every match to eliminate false positives (e.g., distinguishing test mocks in `/tests/` from leaks in `/src/`).

@@ -13,11 +13,14 @@ invariants:
       - "Direct network fetches (fetch(), axios, xhr) inside visual views"
       - "Long-running business timers, polling loops, or intervals inside visual views"
       - "Monolithic God Objects coupling rendering, state store, and native calls"
+      - "Hardcoded hex color strings bypassing centralized theme tokens"
+    mandate: "Presenters consume theme tokens and implement accessible interactive keyboard/focus patterns."
   mock_quarantine:
     rule: "Zero inline fallback mock arrays or synthetic lists in production files."
     prohibited:
       - "MOCK_*, INITIAL_*, DEFAULT_* fake arrays embedded in stores or components"
-    mandate: "Collections initialize empty ([] or null). Fixtures reside strictly in mocks/ or src/__fixtures__/."
+      - "Destructive schema alterations without deterministic migration paths for local stores"
+    mandate: "Collections initialize empty ([] or null). Fixtures reside strictly in mocks/ or src/__fixtures__/. Schema evolutions provide migrations."
   canonical_contracts:
     rule: "Canonical domain schemas originate strictly from contracts/data_shapes.ts."
     prohibited:
@@ -26,10 +29,17 @@ invariants:
     rule: "Every autonomous worker or interval requires an independent user-facing toggle."
     placement: "Settings -> Experimental (or Advanced), hidden by default."
   error_resilience:
-    rule: "Zero silent failures. Boundary validation and visible feedback mandatory."
+    rule: "Zero silent failures. Boundary validation, visible feedback, and diagnostics mandatory."
     prohibited:
       - "Empty catch blocks (catch {}) or silent null returns on failure"
-    mandate: "Zod runtime schemas at boundaries; 3-state visual feedback (loading, toast success, actionable error)."
+    mandate: "Zod runtime schemas at boundaries; 3-state visual feedback (loading, toast success, actionable error); structured diagnostic logging."
+  efficiency_and_resources:
+    rule: "Computational economy and non-blocking execution across reactive streams and hot rendering paths."
+    prohibited:
+      - "Un-debounced/un-throttled user input or resize streams firing state dispatches or IPC calls"
+      - "Nested O(N^2) iterations over unbounded collections where O(1) keyed lookups apply"
+      - "Synchronous heavy transforms or blocking I/O on the main UI thread"
+      - "Reactive subscriptions lacking explicit unsubscription teardown hooks"
   auditor_isolation:
     rule: "Pass 1 Auditor is strictly read-only and must halt upon report generation."
     prohibited:
