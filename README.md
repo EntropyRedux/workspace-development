@@ -10,33 +10,47 @@ It guarantees **zero architectural drift**, **mock quarantine**, **presenter pur
 
 ---
 
-## ⚡ 1-Click Setup (Adapts to Any Device)
+## ⚡ 1-Click Installation (Zip & Unpack to Any Device)
 
-Whether on **Windows**, **macOS**, or **Linux / WSL**, this repository provides automated single-command setup scripts that scaffold your workspace and wire all AI agents instantly.
+When cloning or downloading this repository on any device, install LocalActive with **zero configuration**:
 
 ### On Windows
+Double-click `install.bat`, or in CMD / PowerShell run:
 ```cmd
-# Setup current directory as LocalActive workspace:
-setup.bat
+install.bat
+# You will be prompted: "Enter destination workspace path [default: C:\Projects\LocalActive]: "
 
-# Or target a specific workspace/project folder:
-setup.bat C:\Projects\MyWorkspace
+# Or pass the destination path directly:
+install.bat C:\Projects\MyWorkspace
 ```
 
 ### On macOS / Linux / WSL
+In your terminal, run:
 ```bash
-# Make setup script executable and run:
-chmod +x setup.sh
-./setup.sh
+chmod +x install.sh
+./install.sh
+# You will be prompted: "Enter destination workspace path [default: ~/Projects/LocalActive]: "
 
-# Or target a specific workspace/project folder:
-./setup.sh ~/Projects/MyWorkspace
+# Or pass the destination path directly:
+./install.sh ~/Projects/MyWorkspace
 ```
 
-### Via Node.js CLI (Cross-Platform)
+---
+
+## 📦 Packaging Workflow (`pack.bat` / `pack.sh`)
+
+Whenever you improve the workflow prompts, contracts, or verification scripts in `workspace-dev`, re-bundle the distribution zip with a single command:
 ```bash
-node init_localactive.mjs --target /path/to/workspace --mode all
+# On Windows:
+pack.bat
+
+# On Linux / macOS:
+./pack.sh
+
+# Or via npm:
+npm run pack
 ```
+This generates `localactive-v3.0.zip` ready for git commit or GitHub Releases.
 
 ---
 

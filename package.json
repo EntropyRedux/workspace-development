@@ -7,7 +7,8 @@
     "test:all": "node scripts/verification/run_all_tests.mjs",
     "audit:scan": "node scripts/verification/localactive_scan.mjs",
     "contract:sync": "node scripts/verification/check_contract_sync.mjs",
-    "setup": "node init_localactive.mjs"
+    "setup": "node init_localactive.mjs",
+    "pack": "node pack.mjs"
   },
   "keywords": [
     "multi-agent",
