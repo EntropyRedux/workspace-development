@@ -1,0 +1,178 @@
+version: "3.0.0"
+specification_standard: "LocalActive Universal Multi-Agent Engine"
+workspace_root: "./" # Environment-agnostic relative root
+
+# ==============================================================================
+# GLOBAL NON-NEGOTIABLE ARCHITECTURAL INVARIANTS (ENFORCED ACROSS ALL ROLES)
+# ==============================================================================
+invariants:
+  presenter_purity:
+    rule: "Visual UI Presenters must be 100% pure UI driven strictly by typed props."
+    prohibited:
+      - "Direct native IPC bindings (e.g., invoke(), platform bridges) inside visual views"
+      - "Direct network fetches (fetch(), axios, xhr) inside visual views"
+      - "Long-running business timers, polling loops, or intervals inside visual views"
+      - "Monolithic God Objects coupling rendering, state store, and native calls"
+  mock_quarantine:
+    rule: "Zero inline fallback mock arrays or synthetic lists in production files."
+    prohibited:
+      - "MOCK_*, INITIAL_*, DEFAULT_* fake arrays embedded in stores or components"
+    mandate: "Collections initialize empty ([] or null). Fixtures reside strictly in mocks/ or src/__fixtures__/."
+  canonical_contracts:
+    rule: "Canonical domain schemas originate strictly from contracts/data_shapes.ts."
+    prohibited:
+      - "Ad-hoc, local domain entity type definitions declared inside UI or store files"
+  background_processes:
+    rule: "Every autonomous worker or interval requires an independent user-facing toggle."
+    placement: "Settings -> Experimental (or Advanced), hidden by default."
+  error_resilience:
+    rule: "Zero silent failures. Boundary validation and visible feedback mandatory."
+    prohibited:
+      - "Empty catch blocks (catch {}) or silent null returns on failure"
+    mandate: "Zod runtime schemas at boundaries; 3-state visual feedback (loading, toast success, actionable error)."
+  auditor_isolation:
+    rule: "Pass 1 Auditor is strictly read-only and must halt upon report generation."
+    prohibited:
+      - "Modifying code, self-reconciling findings, or defending trade-offs"
+
+# ==============================================================================
+# ROLE-BASED ACCESS CONTROL (RBAC) & CAPABILITY MOUNTING MATRIX
+# ==============================================================================
+roles:
+  # ----------------------------------------------------------------------------
+  # ROLE 1: PROD AGENT (THE BUILDER & RECONCILER)
+  # ----------------------------------------------------------------------------
+  prod_agent:
+    name: "Production Builder & Reconciler"
+    description: "Implements production logic, ports prototypes, reconciles audits, and maintains release docs."
+    tools:
+      allowed:
+        - "read_file"
+        - "list_dir"
+        - "write_file"
+        - "patch_file"
+        - "delete_file"
+        - "run_terminal_command"
+        - "git_stage"
+        - "git_commit"
+        - "git_tag"
+      denied:
+        - "author_raw_audit_report" # Cannot generate Pass 1 raw findings
+        - "bypass_test_verification_gate" # Cannot push with failing tests
+    filesystem_acl:
+      allow_read:
+        - "**/*"
+      allow_write:
+        - "src/**"
+        - "mocks/**"
+        - "scripts/**"
+        - "contracts/**"
+        - "generated-documents/plans/**"
+        - "generated-documents/context/**"
+        - "generated-documents/audits/reconciled_*.md"
+        - "generated-documents/handoffs/**"
+        - "README.md"
+        - "CHANGELOG.md"
+        - "package.json"
+        - ".agent-state.json"
+      deny_write:
+        - "generated-documents/audits/raw_findings_*.md" # Forged auditor findings blocked
+
+  # ----------------------------------------------------------------------------
+  # ROLE 2: INDEPENDENT AUDITOR (PASS 1 BLIND INSPECTOR)
+  # ----------------------------------------------------------------------------
+  blind_auditor:
+    name: "Pass 1 Independent Blind Auditor"
+    description: "Adversarial, read-only inspector evaluating diffs against the 9 Pillars and plan boundaries."
+    tools:
+      allowed:
+        - "read_file"
+        - "list_dir"
+        - "grep_search"
+        - "run_read_only_test" # npm test, cargo check, npm run lint
+        - "run_pre_audit_scanner" # scripts/verification/localactive_scan.mjs
+      denied:
+        - "write_file" # Physically unmounted
+        - "patch_file" # Physically unmounted
+        - "delete_file" # Physically unmounted
+        - "run_arbitrary_shell" # Arbitrary commands blocked
+        - "git_commit" # Cannot commit code
+    filesystem_acl:
+      allow_read:
+        - "**/*"
+      allow_write:
+        - "generated-documents/audits/raw_findings_*.md" # Strictly locked to raw findings
+      deny_write:
+        - "**/*" # Hard fallback: all codebase files read-only
+
+  # ----------------------------------------------------------------------------
+  # ROLE 3: TESTER AGENT (QA SPECIALIST)
+  # ----------------------------------------------------------------------------
+  tester_agent:
+    name: "Dedicated QA & Verification Engineer"
+    description: "Analyzes testing gaps, writes test suites, evaluates frameworks, and maintains one-click runners."
+    tools:
+      allowed:
+        - "read_file"
+        - "list_dir"
+        - "grep_search"
+        - "write_file"
+        - "patch_file"
+        - "delete_file"
+        - "run_terminal_command" # Test execution only
+      denied:
+        - "modify_production_source" # Cannot rewrite /src to make tests pass
+        - "modify_canonical_contracts" # Cannot change domain shapes
+        - "git_commit" # Only Prod Agent or Human commits
+    filesystem_acl:
+      allow_read:
+        - "**/*"
+      allow_write:
+        - "tests/**"
+        - "src/**/__tests__/**"
+        - "scripts/verification/**"
+        - "generated-documents/test-reports/**"
+      deny_write:
+        - "src/**/!(*__tests__*)" # Barred from production application logic
+        - "contracts/data_shapes.ts"
+        - "generated-documents/context/**"
+        - "generated-documents/plans/**"
+
+  # ----------------------------------------------------------------------------
+  # ROLE 4: HUMAN PARTNER (STRATEGIC DIRECTOR)
+  # ----------------------------------------------------------------------------
+  human_partner:
+    name: "Human Technical Lead"
+    description: "Drives conversational ideation, approves scoped plans, resolves trade-offs, and executes git push."
+    authority:
+      - "Final arbiter of architectural trade-offs in living_context.md"
+      - "Exclusive authority to trigger Git remote push"
+      - "Approver of Stage 1 Feature Group plans"
+
+# ==============================================================================
+# AUDIT TRIAGE & FAST-TRACK THRESHOLDS
+# ==============================================================================
+triage_gates:
+  fast_track:
+    max_lines_changed: 50
+    max_files_changed: 1
+    restricted_paths:
+      - "contracts/data_shapes.ts"
+      - "src/native/**"
+      - "src-tauri/**"
+      - "mocks/**"
+    allow_skip_audit: true
+    required_checks:
+      - "npm run lint"
+      - "npm test"
+      - "git diff -U0 | grep -E 'MOCK_|INITIAL_|DEFAULT_'"
+
+  deterministic_scanner:
+    script_path: "./scripts/verification/localactive_scan.mjs"
+    output_telemetry: "./generated-documents/audits/.telemetry.json"
+    scanned_patterns:
+      mock_leaks: "MOCK_|INITIAL_|DEFAULT_|fake|dummy"
+      presenter_impurity: "invoke\\(|fetch\\(|localStorage|window\\."
+      type_violations: ":\\s*any|as\\s*any"
+      unhandled_errors: "catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}"
+      background_workers: "setInterval\\(|new\\s+Worker"

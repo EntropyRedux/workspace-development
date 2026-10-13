@@ -1,0 +1,23 @@
+{
+  "name": "localactive",
+  "version": "3.0.0",
+  "description": "Universal role-locked multi-agent development engine",
+  "type": "module",
+  "scripts": {
+    "test:all": "node scripts/verification/run_all_tests.mjs",
+    "audit:scan": "node scripts/verification/localactive_scan.mjs",
+    "contract:sync": "node scripts/verification/check_contract_sync.mjs",
+    "setup": "node init_localactive.mjs"
+  },
+  "keywords": [
+    "multi-agent",
+    "ai-coding",
+    "workflow",
+    "audit",
+    "claude-code",
+    "cline",
+    "antigravity"
+  ],
+  "author": "LocalActive",
+  "license": "MIT"
+}

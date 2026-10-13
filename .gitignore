@@ -1,0 +1,19 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Dependencies & Build Outputs
+node_modules/
+dist/
+build/
+coverage/
+
+# LocalActive Ephemeral Session & Telemetry Folders
+generated-documents/handoffs/
+generated-documents/audits/
+generated-documents/test-reports/
+generated-documents/gaps/
+generated-documents/archives/
+*.log

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "3.0.0",
+  "description": "LocalActive Automation Script Registry",
+  "scripts": [
+    {
+      "name": "run_all_tests.sh",
+      "path": "scripts/verification/run_all_tests.sh",
+      "category": "verification",
+      "platform": "posix",
+      "description": "One-click test harness executing linter, typecheck, and unit test suites with telemetry logging."
+    },
+    {
+      "name": "run_all_tests.bat",
+      "path": "scripts/verification/run_all_tests.bat",
+      "category": "verification",
+      "platform": "windows",
+      "description": "Windows batch one-click test harness executing linter, typecheck, and unit test suites."
+    },
+    {
+      "name": "check_contract_sync.mjs",
+      "path": "scripts/verification/check_contract_sync.mjs",
+      "category": "verification",
+      "platform": "cross-platform",
+      "description": "Verifies canonical contract integrity and mirror byte-for-byte synchronization."
+    },
+    {
+      "name": "localactive_scan.mjs",
+      "path": "scripts/verification/localactive_scan.mjs",
+      "category": "verification",
+      "platform": "cross-platform",
+      "description": "Phase 3 deterministic mechanical scanner inspecting codebases across the 9 Audit Pillars."
+    }
+  ]
+}

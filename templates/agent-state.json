@@ -1,0 +1,29 @@
+{
+  "$schema": "./schemas/agent-state.schema.json",
+  "project_name": "LocalActive",
+  "version": "1.0.0",
+  "active_stage": "STAGE_0_PLANNING",
+  "active_feature_group": null,
+  "active_role_lock": "prod_agent",
+  "last_checkpoint": {
+    "timestamp": "2026-10-13T07:13:08.967Z",
+    "git_hash": "0000000",
+    "summary": "Stage 0 Scaffolding and permanent architectural memory initialized."
+  },
+  "audit_status": {
+    "last_audit_type": "BASELINE_HEALTH_AUDIT",
+    "verdict": "APPROVED",
+    "unresolved_defects_count": 0,
+    "last_report_path": null
+  },
+  "mock_registry_status": {
+    "active_mocks_count": 0,
+    "quarantine_verified": true
+  },
+  "verification_status": {
+    "last_run_timestamp": null,
+    "tests_passing": 0,
+    "tests_total": 0,
+    "linter_clean": true
+  }
+}
