@@ -66,7 +66,14 @@ const IGNORE_DIRS = new Set([
   '.idea',
   '.vscode',
   'dist',
+  'dist-android',
+  'dist-installer',
+  'dist-portable',
+  'playwright-report',
+  'test-results',
+  'contextpad_replica_ai-studio',
   'build',
+  'gen',
   'out',
   'target',
   'coverage',
@@ -88,9 +95,8 @@ function isIgnored(filePath) {
     return true;
   }
 
-  for (const ign of IGNORE_DIRS) {
-    if (rel === ign || rel.startsWith(`${ign}/`)) return true;
-  }
+  const parts = rel.split('/');
+  if (parts.some(p => IGNORE_DIRS.has(p))) return true;
   return false;
 }
 

@@ -224,3 +224,61 @@ generated-documents/
 
 - **Commit Rule:** Update and commit `generated-documents/context/living_context.md` at every milestone checkpoint.
 - **Gitignore Rule:** Never commit files in `handoffs/`, `audits/`, or `test-reports/` to avoid merge conflicts and history clutter.
+
+---
+
+## 9. Project Odin Reviewer Dual-Screen Synchronization Standard
+
+When executing Odin review tasks (`audit_task_v19.py` / `open_in_cntxt_v4.py` / `dispatch_review_cntxt.py`), the system defaults to the **Intelligent Dual-Screen Dispatch Architecture**:
+
+* **Target Device Config:** Authoritative settings reside in `C:\Projects\Work\odin-reviewer\cntxt_config.json`.
+* **Primary Dual Mode (Android Online):**
+  - **Android Companion Screen (`http://192.168.1.35:9876`):** Receives the **full `Review.md`** dossier (complete 17-item checklist table, evidence, discussion, notes) over local Wi-Fi LAN without ADB.
+  - **Desktop Screen (`http://127.0.0.1:9876`):** Receives the focused **`Studio_Copy.md`** containing only the Header summary, `## 📝 Internal Notes`, and `## 💬 Feedback` blocks for fast 1-click copying into Mercor Studio.
+* **Automatic Fallback Invariant (Android Offline):**
+  - If the Android tablet is unreachable (offline, sleeping, or Wi-Fi dropped), the dispatcher **MUST** emit a clear warning to stdout:
+    `[!] WARNING: Android companion is OFFLINE or UNREACHABLE!`
+    `[!] FALLBACK ACTIVE: Switching Desktop CNTXT to receive FULL Review.md!`
+  - The dispatcher automatically redirects the **FULL `Review.md`** to the Desktop CNTXT window and dispatches a warning notification in-app, ensuring the reviewer never loses access to the full checklist or audit evidence.
+
+---
+
+## 10. Project Odin Hermetic Folder Isolation & Quick Review Protocols (CRITICAL)
+
+### 10.1 Quick Review Staged Protocol
+* **Lightweight Stage 1 Only:** When `--mode quick` is invoked, the pipeline **strictly checks only `Deliverables.zip` and `Metadata.rtf`** (`check_deliverables_v9.py`).
+* **No Heavy Analysis by Default:** Do **NOT** strip or parse `recording_*.zip` automatically, and do **NOT** run heavy video analysis (`step2-video` / Whisper / RapidOCR / Visual Telemetry) automatically.
+* **Wait for Manual Observations:** After Stage 1 verifies deliverables and metadata, the system pushes the initial review state and **HALTS**. It waits for the reviewer to provide `manual_observations.md`. Together with the reviewer, decide if further video analysis or recording zip analysis is needed.
+
+### 10.2 Hermetic Review Folder Isolation & Zero Cross-Contamination
+* **Absolute Hermetic Isolation:** Every review directory (`Review <N> - <task_id>`) is strictly quarantined. The agent and scripts **MUST NEVER** copy, move, borrow, or reference files from other review folders (e.g., from `Review 66` into `Review 65`).
+* **Immediate Halt on Inconsistency:** If an asset inconsistency is detected (e.g., folder contains files from a previous task, missing deliverables, or unexpected archive ID), **DO NOT attempt self-healing, file relocation, or cross-folder transfers**. **STOP AND NOTIFY THE USER IMMEDIATELY** with the exact folder discrepancies and await instructions.
+
+### 10.3 Manual Observations Purity Invariant
+* **System Never Creates `manual_observations.md`:** The assistant and scripts **MUST NEVER** generate, fabricate, scrape, or mock `manual_observations.md`.
+* **Holding State:** The system strictly waits until the human reviewer physically adds the observation file to the folder and explicitly signals: `"manual observations ready"`.
+
+### 10.4 Round 3 Terminal Lock (3-Review Maximum Limit — APPROVE or REJECT Only)
+* **Zero Send-Backs on Round 3:** Per Oct 30 / Nov 02 calibration guidelines, tasks have a maximum limit of 3 reviews (initial + 2 resubmissions). Round 3 is strictly terminal. Allowed outcomes are `APPROVE` (or `FIX + APPROVE`) or `REJECT`. `SEND FOR EDITS` is **strictly prohibited on Round 3**.
+
+### 10.5 Commercial Deliverables & Canva Strict Prohibition (Item 14)
+* **Canva Strict Prohibition:** Canva resources, templates, and graphics in `Deliverables.zip` are strictly prohibited under commercial client training terms; detection triggers an automatic failure.
+* **2-Minute Sourcing Rule:** Unsplash, Pixabay, and synthetic AI assets require commercial clearance. If unverified, apply the 2-minute rule (send back asking for source link, zero re-record required).
+
+### 10.6 PII Whitelist vs. True Leak Calibration & Zero Silent Dropping (Item 13)
+* **Zero Silent Dropping Policy:** Every detected name, handle, identifier, email, or path across deliverables, recordings, and telemetry must be explicitly logged and tagged as either `PII_VIOLATION` or `PERMITTED_NON_PII` with forensic rationale. Never silently ignore possible PIIs.
+* **macOS Username Calibration (Full Name vs Single Name / Handle):**
+  - **Full Name = PII Breach:** macOS usernames containing full legal names (e.g., `first.last`, `first_last`, `first-last`, CamelCase `FirstLast`, or concatenations matching creator name) MUST be flagged as CRITICAL PII breaches when visible on screen, in paths, or in deliverables.
+  - **Single Name / Handle = NOT PII:** macOS usernames that are single words, first names only, nicknames, or generic workstation handles (e.g., `Lumon`, `Joseph`, `recorder`, `admin`, `user`) are PERMITTED NON-PII and do not constitute a privacy violation.
+* **Deliverables PII Auditing:** All files inside `Deliverables.zip` (data files, scripts, text, docs, html) are scrutinized for names and paths. Third-party open-source library authors (e.g. `Aidan Lister <aidan@php.net>`) are tagged as `PERMITTED_NON_PII`. Personal custom domains (`test.silviauzie.com`) are tagged as `PII_VIOLATION`.
+* **Safe Whitelist (NOT PII):** "Project Odin", "Mercor", `@mercor.expert` emails, synthetic test domains (`@example.com`, `example.org`), first names, nicknames, and obvious generic dummy names ("John Doe", "Jane Smith", "Linda Tax") are permitted non-PII.
+* **Strict Violations:** Personal emails (`@gmail.com`), real home addresses/phone/banking, full-name OS user paths, personal domains, and on-screen windows of Mercor Studio, Insightful, or Odin Slack during recording are automatic failures.
+
+### 10.7 Short-Circuit / Fast-Verdict Execution
+* **Trigger:** When reviewer confirms an exceptional recording (*"cancel processes / use what we have"* or `--short-circuit`), background runners are immediately terminated and final verdicts are rendered in seconds from current forensic artifacts.
+
+### 10.8 Manual-Only Workspace Cleanup & Non-Enforced Folder Renaming
+* **Zero Automatic Cleanup:** Workspace cleanup NEVER executes automatically (not after an audit, not every 2 reviews, not on low storage). It strictly requires explicit reviewer permission and a manifest of what is removed vs retained. Never runs during active reviews.
+* **Folder Renaming Not Enforced:** Review directories are not forced to rename during active tasks. Slot names remain stable as provided.
+
+
