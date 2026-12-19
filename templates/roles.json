@@ -1,0 +1,27 @@
+{
+  "prod": {
+    "allow": [
+      "**"
+    ],
+    "deny": [
+      ".relay/handoffs/audit.md"
+    ]
+  },
+  "auditor": {
+    "allow": [
+      ".relay/handoffs/audit.md"
+    ],
+    "deny": []
+  },
+  "tester": {
+    "allow": [
+      "tests/**",
+      "**/__tests__/**",
+      "**/*.test.*",
+      "**/*.spec.*",
+      ".relay/handoffs/tests.md",
+      "scripts/verification/**"
+    ],
+    "deny": []
+  }
+}

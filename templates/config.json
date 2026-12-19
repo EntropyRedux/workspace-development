@@ -1,0 +1,21 @@
+{
+  "packs": [
+    "core"
+  ],
+  "adapter": "generic",
+  "contextMaxLines": 150,
+  "learningsBriefLines": 80,
+  "contractPath": ".relay/memory/contracts/data_shapes.ts",
+  "contractMirrors": [],
+  "ignoreGlobs": [
+    "node_modules/**",
+    ".git/**",
+    "dist/**",
+    "build/**",
+    "coverage/**",
+    ".relay/state/**",
+    ".relay/handoffs/**"
+  ],
+  "allowlist": [],
+  "testCommands": null
+}
