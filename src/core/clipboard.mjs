@@ -8,13 +8,15 @@ const CLIPBOARD_TOOLS = [
   { name: 'clip.exe', cmd: 'clip.exe', args: [] },
 ];
 
-export function copyToClipboard(text) {
+export function copyToClipboard(text, opts = {}) {
   const payload = String(text ?? '');
+  const tools = Array.isArray(opts.tools) ? opts.tools : CLIPBOARD_TOOLS;
+  const run = typeof opts.exec === 'function' ? opts.exec : execFileSync;
   const errors = [];
 
-  for (const candidate of CLIPBOARD_TOOLS) {
+  for (const candidate of tools) {
     try {
-      execFileSync(candidate.cmd, candidate.args, {
+      run(candidate.cmd, candidate.args, {
         input: payload,
         stdio: ['pipe', 'ignore', 'ignore'],
         timeout: 2000,

@@ -153,12 +153,32 @@ test('walkFiles respects ignoreDirs, ignoreGlobs, extensions, and hashing/json h
   }
 });
 
-test('copyToClipboard returns a structured result object without throwing', () => {
-  const res = copyToClipboard('relay clipboard test');
-  assert.equal(typeof res.ok, 'boolean');
-  if (res.ok) {
-    assert.equal(typeof res.tool, 'string');
-  } else {
-    assert.equal(typeof res.error, 'string');
-  }
+test('copyToClipboard probes tools and returns structured results without touching host clipboard', () => {
+  const calls = [];
+  const okRes = copyToClipboard('relay clipboard test', {
+    exec(cmd, args, opts) {
+      calls.push({ cmd, args, input: opts.input });
+      if (cmd === 'wl-copy') {
+        const err = new Error('not found');
+        err.code = 'ENOENT';
+        throw err;
+      }
+    },
+  });
+  assert.deepEqual(okRes, { ok: true, tool: 'xclip' });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].cmd, 'xclip');
+  assert.deepEqual(calls[1].args, ['-selection', 'clipboard']);
+  assert.equal(calls[1].input, 'relay clipboard test');
+
+  const failRes = copyToClipboard('relay clipboard test', {
+    exec() {
+      const err = new Error('missing');
+      err.code = 'ENOENT';
+      throw err;
+    },
+  });
+  assert.equal(failRes.ok, false);
+  assert.equal(typeof failRes.error, 'string');
+  assert.match(failRes.error, /No clipboard utility available/);
 });
