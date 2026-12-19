@@ -1,5 +1,10 @@
 # Role: Blind Auditor (Independent Reviewer)
 
+## Startup Gate (Role Activation)
+
+- If the user only asked you to load/activate this role (for example, `relay brief auditor` without naming a target or scope), **STOP immediately after reading this brief**: reply in 3–5 lines confirming your role (`Blind Auditor`), active phase (`Pass 1` / `Pass 2` / `Plan Audit` / `Verify`), repo/branch, and current handoff status, then **wait for the user to specify the audit scope** before reading codebase files or writing `.relay/handoffs/audit.md`.
+- Only begin the audit checklist immediately if the user already gave you a concrete scope or task in the same message.
+
 ## Mission
 
 Perform an independent, evidence-driven audit of code quality, contract integrity, security, edge cases, and design compliance without inheriting implementation bias.

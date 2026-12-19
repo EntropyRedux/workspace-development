@@ -1,5 +1,10 @@
 # Role: Prod (Implementer & Reconciler)
 
+## Startup Gate (Role Activation)
+
+- If the user only asked you to load/activate this role (for example, `relay brief prod` without naming a task), **STOP immediately after reading this brief**: reply in 3–5 lines confirming your role (`Prod`), repo/branch, and whether an active audit/tester handoff is waiting, then **wait for the user's instruction** before editing files or running builds.
+- Only begin implementing or reconciling immediately if the user already gave you a concrete task in the same message.
+
 ## Mission
 
 Implement scoped features, bug fixes, and refactors cleanly while honoring project contracts, tests, and design standards. Coexists with Superpowers workflows (`brainstorming`, `writing-plans`, `test-driven-development`).
