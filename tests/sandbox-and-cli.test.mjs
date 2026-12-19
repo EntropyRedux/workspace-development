@@ -249,3 +249,28 @@ test('non-JSON snapshot and verify show real lineCount, failing gate details, an
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('CLI refuses to pollute uninitialized parent directory and lists child Relay repos', () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-parent-'));
+  try {
+    const child = path.join(parent, 'Projects', 'demo-app');
+    fs.mkdirSync(child, { recursive: true });
+    runCli(['init', child, '--workflow=greenfield', '--name=DemoApp'], child);
+
+    let failed = false;
+    let stderr = '';
+    try {
+      runCli(['brief', 'auditor'], parent);
+    } catch (err) {
+      failed = true;
+      stderr = err.stderr;
+      assert.equal(err.status, 1);
+    }
+    assert.equal(failed, true);
+    assert.match(stderr, /Not a Relay-initialized repository/);
+    assert.match(stderr, /Projects\/demo-app/);
+    assert.equal(fs.existsSync(path.join(parent, '.relay')), false);
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});

@@ -190,8 +190,57 @@ function handleInit(args, flags) {
   return 0;
 }
 
+function findNearbyRelayRepos(rootDir, maxDepth = 2) {
+  const found = [];
+  const skip = new Set(['node_modules', '.git', 'dist', 'build', 'target', '.worktrees']);
+
+  function scan(dir, relPrefix, depth) {
+    if (depth > maxDepth) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name.startsWith('.') || skip.has(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (fs.existsSync(path.join(full, '.relay', 'config.json'))) {
+        found.push(rel);
+      } else if (depth < maxDepth) {
+        scan(full, rel, depth + 1);
+      }
+    }
+  }
+
+  scan(rootDir, '', 1);
+  return found.sort();
+}
+
+function requireInitializedRepo(rootDir) {
+  const cfgPath = path.join(rootDir, '.relay', 'config.json');
+  if (fs.existsSync(cfgPath)) return;
+
+  const nearby = findNearbyRelayRepos(rootDir);
+  const lines = [
+    `Not a Relay-initialized repository (missing .relay/config.json in ${rootDir}).`,
+  ];
+  if (nearby.length > 0) {
+    lines.push('Found Relay-initialized repositories below this directory — cd into one or pass --path:');
+    for (const rel of nearby) {
+      lines.push(`  - ${rel}`);
+    }
+  } else {
+    lines.push('Run `relay init .` to initialize this directory, or pass `--path <repoDir>`.');
+  }
+  throw new Error(lines.join('\n'));
+}
+
 function handleSnapshot(flags) {
   const rootDir = flags.path ? path.resolve(flags.path) : process.cwd();
+  requireInitializedRepo(rootDir);
   const snapshot = buildSnapshot(rootDir, { write: true });
 
   if (flags.json) {
@@ -221,6 +270,7 @@ function handleBrief(args, flags) {
   }
 
   const rootDir = flags.path ? path.resolve(flags.path) : process.cwd();
+  requireInitializedRepo(rootDir);
   let learningsLines;
   if (flags['learnings-lines'] !== undefined) {
     const parsed = Number.parseInt(flags['learnings-lines'], 10);
@@ -248,6 +298,7 @@ function handleBrief(args, flags) {
 
 function handleVerify(flags) {
   const rootDir = flags.path ? path.resolve(flags.path) : process.cwd();
+  requireInitializedRepo(rootDir);
   const result = runVerify(rootDir, {
     role: flags.role,
     diff: Boolean(flags.diff),
@@ -339,6 +390,7 @@ function handleSandbox(args, flags) {
   const rootDir = flags.path ? path.resolve(flags.path) : process.cwd();
 
   if (subcommand === 'pack') {
+    requireInitializedRepo(rootDir);
     const packed = packSandbox(rootDir, {
       component: flags.component,
     });
