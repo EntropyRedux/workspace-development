@@ -9,14 +9,13 @@ node_modules/
 dist/
 build/
 coverage/
-
-# LocalActive Ephemeral Session & Telemetry Folders
-generated-documents/handoffs/
-generated-documents/audits/
-generated-documents/test-reports/
-generated-documents/gaps/
-generated-documents/archives/
 *.log
+
+# Relay ephemeral state & handoffs
+.relay/state/
+.relay/handoffs/
+.relay/local.md
+HANDOFF.md
 
 # Worktrees & Superpowers SDD scratch
 .worktrees/

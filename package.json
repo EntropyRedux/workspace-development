@@ -1,24 +1,16 @@
 {
-  "name": "localactive",
-  "version": "3.0.0",
-  "description": "Universal role-locked multi-agent development engine",
+  "name": "relay-workspace",
+  "version": "1.0.0",
+  "description": "Zero-dependency multi-agent workspace engine",
   "type": "module",
-  "scripts": {
-    "test:all": "node scripts/verification/run_all_tests.mjs",
-    "audit:scan": "node scripts/verification/localactive_scan.mjs",
-    "contract:sync": "node scripts/verification/check_contract_sync.mjs",
-    "setup": "node init_localactive.mjs",
-    "pack": "node pack.mjs"
+  "engines": {
+    "node": ">=20.0.0"
   },
-  "keywords": [
-    "multi-agent",
-    "ai-coding",
-    "workflow",
-    "audit",
-    "claude-code",
-    "cline",
-    "antigravity"
-  ],
-  "author": "LocalActive",
+  "bin": {
+    "relay": "./bin/relay.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
   "license": "MIT"
 }
