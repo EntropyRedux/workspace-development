@@ -17,3 +17,7 @@ generated-documents/test-reports/
 generated-documents/gaps/
 generated-documents/archives/
 *.log
+
+# Worktrees & Superpowers SDD scratch
+.worktrees/
+.superpowers/
