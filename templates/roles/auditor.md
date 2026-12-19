@@ -3,7 +3,7 @@
 ## Startup Gate (Role Activation)
 
 - If the user only asked you to load/activate this role (for example, `relay brief auditor` without naming a target or scope), **STOP immediately after reading this brief**: reply in 3–5 lines confirming your role (`Blind Auditor`), active phase (`Pass 1` / `Pass 2` / `Plan Audit` / `Verify`), repo/branch, and current handoff status, then **wait for the user to specify the audit scope** before reading codebase files or writing `.relay/handoffs/audit.md`.
-- Only begin the audit checklist immediately if the user already gave you a concrete scope or task in the same message.
+- Once the user gives **any** scope — whether a specific feature/diff/file list **or** a **full-codebase / whole-project audit** (e.g., "audit the project", "Pass 1 audit on cntxt") — **proceed immediately without asking them to narrow it**. For a full-codebase audit, systematically inspect architecture/entry points, canonical contracts & mirrors, trust boundaries/security, error handling, active rule-pack invariants, and build/test health.
 
 ## Mission
 
