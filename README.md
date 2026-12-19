@@ -1,123 +1,162 @@
-# LocalActive v3.0 — Universal Multi-Agent Engineering Engine
+# Relay — Zero-Dependency Multi-Agent Workspace Engine
 
-[![LocalActive v3.0](https://img.shields.io/badge/LocalActive-v3.0.0-blue.svg)](https://github.com)
-[![Multi-Agent](https://img.shields.io/badge/Role--Locked-Multi--Agent-success.svg)](https://github.com)
-[![Cross-Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-brightgreen.svg)](https://github.com)
-
-**LocalActive v3.0** is an open-source, role-locked multi-agent engineering framework engineered for solo developers collaborating with AI coding agents (Claude Code, Cline, Antigravity, OpenCode, Cursor, Codex).
-
-It guarantees **zero architectural drift**, **mock quarantine**, **presenter purity**, and **permanent memory synchronization** across any operating system and device.
+**Relay** is a lightweight, zero-dependency Node.js (>= 20) CLI and workspace engine that keeps AI coding agents synchronized across tools, models, and sessions. It provides shared repo memory, canonical data contracts, role-isolated briefs, deterministic verification gates, and a prototype-to-production bridge.
 
 ---
 
-## ⚡ 1-Click Installation (Zip & Unpack to Any Device)
+## Installation
 
-When cloning or downloading this repository on any device, install LocalActive with **zero configuration**:
+Relay requires **Node.js 20+** and has **zero runtime npm dependencies**.
 
-### On Windows
-Double-click `install.bat`, or in CMD / PowerShell run:
-```cmd
-install.bat
-# You will be prompted: "Enter destination workspace path [default: C:\Projects\LocalActive]: "
-
-# Or pass the destination path directly:
-install.bat C:\Projects\MyWorkspace
-```
-
-### On macOS / Linux / WSL
-In your terminal, run:
 ```bash
-chmod +x install.sh
-./install.sh
-# You will be prompted: "Enter destination workspace path [default: ~/Projects/LocalActive]: "
+# Option 1: Link globally with npm
+npm link
 
-# Or pass the destination path directly:
-./install.sh ~/Projects/MyWorkspace
+# Option 2: Symlink into ~/.local/bin (no sudo required)
+mkdir -p ~/.local/bin
+ln -sf "$(pwd)/bin/relay.mjs" ~/.local/bin/relay
+
+# Option 3: Invoke directly without installing
+node bin/relay.mjs --help
 ```
 
----
+Verify the installation:
 
-## 📦 Packaging Workflow (`pack.bat` / `pack.sh`)
-
-Whenever you improve the workflow prompts, contracts, or verification scripts in `workspace-dev`, re-bundle the distribution zip with a single command:
 ```bash
-# On Windows:
-pack.bat
-
-# On Linux / macOS:
-./pack.sh
-
-# Or via npm:
-npm run pack
-```
-This generates `localactive-v3.0.zip` ready for git commit or GitHub Releases.
-
----
-
-## 📁 Repository Architecture
-
-```text
-workspace-dev/
-├── setup.bat                     # 1-Click Windows installer
-├── setup.sh                      # 1-Click Linux / macOS installer
-├── init_localactive.mjs          # Cross-platform installation engine
-│
-├── AGENTS.md                     # Canonical Agent Operating Protocol & Dispatcher
-├── .localactive/
-│   ├── roles.yaml                # Role-Based Access Control (RBAC) & capability matrix
-│   └── schemas/
-│       └── agent-state.schema.json # JSON Schema for validating session state
-│
-├── workflow/
-│   ├── 00_master_prompt_index.md # 6-stage lifecycle navigation map
-│   ├── prompts/                  # 18 standalone single-responsibility system prompts
-│   └── templates/                # Scaffolding templates (data shapes, living context)
-│
-├── contracts/
-│   └── data_shapes.ts            # Canonical domain data models & Zod runtime schemas
-│
-├── scripts/
-│   ├── registry.json             # Dynamic tool & automation registry
-│   ├── README.md                 # Automation guide
-│   └── verification/
-│       ├── run_all_tests.mjs     # Polyglot verification engine
-│       ├── run_all_tests.sh      # POSIX one-click test runner
-│       ├── run_all_tests.bat     # Windows one-click test runner
-│       ├── check_contract_sync.mjs # SHA-256 contract byte-parity verifier
-│       └── localactive_scan.mjs  # Phase 3 deterministic 9-pillar scanner
-│
-└── templates/                    # Starter templates for new projects
-    ├── agent-state.json
-    ├── agent-state.schema.json
-    ├── data_shapes.ts
-    └── living-context.template.md
+relay --version
+relay modules
 ```
 
 ---
 
-## 🛡️ The 9 Non-Negotiable Audit Pillars
+## The 3 Workflows
 
-Every AI agent operating within LocalActive is constrained by 9 core architectural invariants:
+### 1. Greenfield (`--workflow greenfield`)
 
-1. **Production Ship Readiness & Mock Quarantine (CRITICAL):** Zero inline fallback mock arrays (`MOCK_*`, `fake*`). Collections initialize empty (`[]` or `null`).
-2. **Universal Presenter Purity (CRITICAL):** Visual UI views (`*View.tsx`, `*Screen.kt`) are 100% pure UI with zero native IPC (`invoke()`), direct network fetches, or embedded polling loops.
-3. **Programming Best Practices & Quality (HIGH):** Strict typing across all layers (zero `any`). Explicit resource teardown on unmount.
-4. **Modularity & Open Plugin Extensibility (MEDIUM):** Clean package boundaries; dynamic registration APIs instead of monolithic switch statements.
-5. **Tech Stack & Dependency Fit (MEDIUM):** Production-viable, vetted dependencies only.
-6. **Scope Creep & Non-Goals Enforcement (HIGH):** Code strictly maps to active feature group definitions.
-7. **Background Processes & Experimental Gating (MANDATORY):** Every autonomous background process (watcher, sync daemon) MUST have an independent user-facing toggle under `Settings -> Experimental`.
-8. **Deep Security & Attack Surface (CRITICAL):** Token authorization on IPC boundaries; sanitization of shell metacharacters and HTML.
-9. **Validation & Resilient Error Handling (CRITICAL):** Runtime schema validation (Zod) on all boundaries; zero silent error swallowing (`catch {}`); actionable 3-state feedback.
+Start a new repository with clean memory, canonical contracts, role cards, and core hygiene gates:
+
+```bash
+relay init ./my-app --workflow greenfield --name MyApp
+relay brief prod --copy
+# ...implement feature...
+relay verify --role prod
+```
+
+### 2. Existing Repo (`--workflow existing`)
+
+Drop Relay into an existing codebase without overwriting your files. `relay init` patches `AGENTS.md` inside delimited `<!-- relay:start -->` / `<!-- relay:end -->` markers, appends only missing runtime entries to `.gitignore`, and skips existing files unless `--force` is passed:
+
+```bash
+relay init . --workflow existing
+relay snapshot
+relay brief auditor --copy   # Read-only blind audit (excludes prod.md)
+relay verify --role auditor  # Verifies role ACL without mutating last-verify.json
+```
+
+### 3. Prototype / AI Studio Bridge (`--workflow prototype`)
+
+Scaffold `design.md` (with Anti-Slop guidelines) alongside the `ui-presenter` and `web-prototype` rule packs. Pack your design tokens, canonical `data_shapes.ts`, and an optional target component for an external UI sandbox, then audit the exported files before promoting them into production:
+
+```bash
+relay init ./studio-app --workflow prototype --name StudioApp
+relay sandbox pack --component src/components/Dashboard.tsx --copy
+# ...iterate visually in your external prototype tool, export to ./ai-export...
+relay sandbox diff ./ai-export
+relay sandbox diff ./ai-export --strict --json
+```
 
 ---
 
-## 🔄 Two-Pass Independent Audit Flow
+## CLI Reference
 
-1. **Pass 1 (Blind Auditor):** Read-only agent executes automated scanning (`node scripts/verification/localactive_scan.mjs`), cites exact `file:line` locations, authors a raw findings report, and **halts immediately**.
-2. **Pass 2 (Prod Agent):** Builder agent reconciles findings, fixes defects in source code and tests, updates `living_context.md`, and runs verification suites before committing.
+| Command | Flags | Purpose |
+| --- | --- | --- |
+| `relay init [dir]` | `--target <dir>`, `--workflow <greenfield\|existing\|prototype>`, `--packs <csv>`, `--name <name>`, `--adapter <id>`, `--force` | Idempotently scaffold `.relay/`, templates, delimited `AGENTS.md` block, and `.gitignore` entries. |
+| `relay snapshot` | `--json`, `--path <dir>` | Generate fast (<200ms) workspace snapshot (`.relay/state/snapshot.json`) with git state, contract symbols, diff scan, and `last-verify` staleness. |
+| `relay brief <role>` | `--workflow <name>`, `--copy`, `--out <file>`, `--include-local`, `--learnings-lines <n>` | Assemble a role-isolated brief (`prod`, `auditor`, `tester`, `sandbox`) and capture a session baseline for role-guard enforcement. |
+| `relay verify` | `--role <role>`, `--diff`, `--strict`, `--skip-tests`, `--allow-red-tests`, `--json` | Run deterministic verification gates: Role ACL Guard, Contract Sync, Rule-Pack Scanner, Polyglot Test Runner, and Context Lint. Exits `0` on pass, `1` on fail. |
+| `relay sandbox pack` | `--component <path>`, `--copy`, `--out <file>` | Bundle sandbox role card, `design.md`, canonical `data_shapes.ts`, active UI guardrail summaries, and optional component + Sync-Back instructions. |
+| `relay sandbox diff <exportDir>` | `--strict`, `--json` | Audit an external prototype export with `forcePresenter: true` across `core`, `ui-presenter`, and `web-prototype` packs plus canonical contract redeclaration checks. |
+| `relay modules` | `--json` | List registered rule packs, harness adapters, and companion integrations (with detection status). |
+
+Global flags: `-h`, `--help` and `-v`, `--version`.
 
 ---
 
-## 📄 License
+## Superpowers & Omarchy Coexistence
 
-MIT License. Designed for solo developers and autonomous agent collaboration.
+Relay is designed to layer cleanly underneath existing agent harnesses and workflow skills without fighting them:
+
+- **Superpowers coexistence:** Relay handles deterministic repo memory (`.relay/memory/*`), canonical contracts, role-locked handoffs, and verification gates (`relay verify`), while Superpowers drives brainstorming, planning, TDD, and subagent orchestration.
+- **Omarchy global `AGENTS.md`:** Keep your global Omarchy `AGENTS.md` thin by adding a 5-line universal pointer instead of duplicating Relay rules:
+
+```markdown
+<!-- Relay universal pointer -->
+If a repository contains `.relay/config.json`:
+1. Read `.relay/memory/context.md` and `.relay/state/snapshot.json` before editing.
+2. Run `relay brief <role>` for role-scoped work (`prod`, `auditor`, `tester`, `sandbox`).
+3. Run `relay verify --role <role>` before finishing or opening a handoff.
+```
+
+- **Local private overlay:** Machine-specific notes live in `.relay/local.md` (gitignored) and are only included in briefs when explicitly requested with `--include-local`.
+
+---
+
+## Phase 2+ Extension Seams
+
+Relay exposes three zero-dependency plugin registries so teams and future phases can extend checks, harness integrations, and external companions without modifying the core engine:
+
+### 1. `RulePack` (`src/checks/pack-registry.mjs`)
+
+Built-in packs: `core`, `ui-presenter`, `local-first-desktop`, `web-prototype`. Register custom domain or language packs with `registerPack(pack)`:
+
+```js
+{
+  id: 'my-pack',
+  description: 'Custom architectural checks',
+  languages: ['ts', 'tsx'],
+  rules: [
+    {
+      id: 'MY-RULE-ID',
+      severity: 'CRITICAL', // CRITICAL | HIGH | MEDIUM | LOW
+      description: 'Human-readable explanation',
+      match(content, ctx) { /* return offsets or { line, column }[] */ },
+    },
+  ],
+}
+```
+
+### 2. `HarnessAdapter` (`src/adapters/registry.mjs`)
+
+Ships with the universal `generic` adapter. Register IDE/CLI-specific adapters via `registerAdapter(adapter)`:
+
+```js
+{
+  id: 'my-harness',
+  description: 'Adapter for a specific agent harness',
+  detect(dir) { return false; },
+  install(dir, opts) { return {}; },
+  formatBrief(role, markdown) { return markdown; },
+}
+```
+
+### 3. `Companion` (`src/companions/registry.mjs`)
+
+Register optional external workflow companions via `registerCompanion(companion)`:
+
+```js
+{
+  id: 'my-companion',
+  description: 'Optional external inbox/handoff companion',
+  detect(dir) { return false; },
+  readUserInbox(dir) { return ''; },
+  onBrief(role, text, meta) {},
+  onHandoff(role, content, meta) {},
+}
+```
+
+---
+
+## License
+
+MIT

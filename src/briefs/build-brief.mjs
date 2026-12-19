@@ -7,6 +7,7 @@ import { loadLocalOverlay } from '../memory/local-overlay.mjs';
 import { captureSessionBaseline } from '../checks/role-guard.mjs';
 import { getAdapter } from '../adapters/registry.mjs';
 import { detectCompanions } from '../companions/registry.mjs';
+import { packSandbox as defaultPackSandbox } from '../sandbox/pack.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATES_DIR = path.resolve(__dirname, '../../templates');
@@ -90,24 +91,26 @@ export function buildBrief(rootDir, role, opts = {}) {
   }
 
   if (role === 'sandbox') {
-    if (typeof opts.packSandbox === 'function') {
-      const packed = opts.packSandbox(absRoot, opts);
-      if (typeof packed === 'string') {
-        return {
-          role: 'sandbox',
-          text: packed,
-          snapshot: null,
-          sessionBaseline: null,
-        };
-      }
+    const packer =
+      opts.packSandbox !== undefined ? opts.packSandbox : defaultPackSandbox;
+    if (typeof packer !== 'function') {
+      throw new Error('Sandbox packer is not configured');
+    }
+    const packed = packer(absRoot, opts);
+    if (typeof packed === 'string') {
       return {
         role: 'sandbox',
+        text: packed,
         snapshot: null,
         sessionBaseline: null,
-        ...packed,
       };
     }
-    throw new Error('Sandbox packer is not configured');
+    return {
+      role: 'sandbox',
+      snapshot: null,
+      sessionBaseline: null,
+      ...packed,
+    };
   }
 
   const { config } = loadConfig(absRoot);

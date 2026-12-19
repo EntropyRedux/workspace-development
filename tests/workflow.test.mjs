@@ -204,10 +204,15 @@ test('buildBrief inlines prod handoffs, truncates learnings with pointer, gates 
   }
 });
 
-test('buildBrief handles sandbox role via injected packSandbox callback and throws clearly when unconfigured', () => {
-  const dir = makeGitProject();
+test('buildBrief handles sandbox role via default packSandbox and supports custom override', () => {
+  const dir = makeGitProject({ workflow: 'prototype' });
+  const defaultBrief = buildBrief(dir, 'sandbox');
+  assert.equal(defaultBrief.role, 'sandbox');
+  assert.match(defaultBrief.text, /Anti-Slop/i);
+  assert.match(defaultBrief.text, /WorkspaceItemSchema/);
+
   assert.throws(
-    () => buildBrief(dir, 'sandbox'),
+    () => buildBrief(dir, 'sandbox', { packSandbox: null }),
     /Sandbox packer is not configured/
   );
 

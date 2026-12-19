@@ -1,0 +1,167 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { packSandbox } from '../src/sandbox/pack.mjs';
+import { diffSandbox } from '../src/sandbox/diff.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BIN = path.resolve(__dirname, '../bin/relay.mjs');
+
+function runCli(args, cwd) {
+  return execFileSync(process.execPath, [BIN, ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+test('CLI end-to-end: init, snapshot, brief, verify, modules, sandbox pack & diff', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-e2e-'));
+  runCli(['init', dir, '--workflow', 'prototype', '--name', 'StudioApp'], dir);
+  assert.equal(fs.existsSync(path.join(dir, '.relay/memory/design.md')), true);
+
+  const snapJson = JSON.parse(runCli(['snapshot', '--json'], dir));
+  assert.equal(snapJson.project.name, 'StudioApp');
+
+  const modsJson = JSON.parse(runCli(['modules', '--json'], dir));
+  assert.equal(modsJson.packs.some((p) => p.id === 'core'), true);
+  assert.equal(modsJson.packs.some((p) => p.id === 'ui-presenter'), true);
+  assert.equal(modsJson.packs.some((p) => p.id === 'local-first-desktop'), true);
+  assert.equal(modsJson.packs.some((p) => p.id === 'web-prototype'), true);
+  assert.equal(modsJson.adapters.some((a) => a.id === 'generic'), true);
+  assert.equal(Array.isArray(modsJson.companions), true);
+
+  const packOut = runCli(['brief', 'sandbox'], dir);
+  assert.match(packOut, /Anti-Slop/i);
+  assert.match(packOut, /WorkspaceItemSchema/);
+
+  // Create a synthetic AI Studio export with mock leak, fetch in UI, untinted color, and redeclared type
+  const exportDir = path.join(dir, 'ai-export');
+  fs.mkdirSync(exportDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(exportDir, 'Dashboard.tsx'),
+    [
+      'export interface WorkspaceItem { id: number }',
+      'const MOCK_ITEMS = [];',
+      'export function Dashboard() { fetch("/x"); return <div style={{ color: "#000" }} />; }',
+    ].join('\n')
+  );
+
+  let failed = false;
+  let diffStdout = '';
+  try {
+    runCli(['sandbox', 'diff', exportDir, '--json'], dir);
+  } catch (err) {
+    failed = true;
+    diffStdout = err.stdout;
+  }
+  assert.equal(failed, true);
+  const diffJson = JSON.parse(diffStdout);
+  assert.equal(diffJson.ok, false);
+  assert.equal(diffJson.scannedFiles, 1);
+  assert.equal(diffJson.scannerFindings.some((f) => f.ruleId === 'UI-PRESENTER-FETCH'), true);
+  assert.equal(diffJson.scannerFindings.some((f) => f.ruleId === 'CORE-MOCK-DATA'), true);
+  assert.equal(diffJson.scannerFindings.some((f) => f.ruleId === 'UI-UNTINTED-PURE-COLOR'), true);
+  assert.equal(diffJson.contractMismatches.some((m) => m.symbol === 'WorkspaceItem'), true);
+
+  // Clean export passes
+  const cleanDir = path.join(dir, 'ai-export-clean');
+  fs.mkdirSync(cleanDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(cleanDir, 'Card.tsx'),
+    'export function Card({ title }: { title: string }) { return <section>{title}</section>; }\n'
+  );
+  const cleanDiff = JSON.parse(runCli(['sandbox', 'diff', cleanDir, '--json'], dir));
+  assert.equal(cleanDiff.ok, true);
+  assert.equal(cleanDiff.scannedFiles, 1);
+  assert.equal(cleanDiff.scannerFindings.length, 0);
+  assert.equal(cleanDiff.contractMismatches.length, 0);
+});
+
+test('packSandbox bundles role card, design, contracts, rule summaries, and optional component with Sync-Back instructions', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-pack-'));
+  runCli(['init', dir, '--workflow', 'prototype', '--name', 'PackApp'], dir);
+
+  fs.mkdirSync(path.join(dir, 'src/components'), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'src/components/Panel.tsx'),
+    'export function Panel() { return <div className="panel">Hello</div>; }\n'
+  );
+
+  const basic = packSandbox(dir);
+  assert.match(basic.text, /Sandbox/i);
+  assert.match(basic.text, /Anti-Slop/i);
+  assert.match(basic.text, /WorkspaceItemSchema/);
+  assert.match(basic.text, /UI-PRESENTER-FETCH/);
+  assert.equal(basic.includedFiles.includes('.relay/memory/design.md'), true);
+  assert.equal(basic.includedFiles.includes('.relay/memory/contracts/data_shapes.ts'), true);
+
+  const withComp = packSandbox(dir, { component: 'src/components/Panel.tsx' });
+  assert.match(withComp.text, /export function Panel/);
+  assert.match(withComp.text, /Sync-Back/i);
+  assert.equal(withComp.includedFiles.includes('src/components/Panel.tsx'), true);
+});
+
+test('diffSandbox strict mode fails on non-CRITICAL findings while non-strict passes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-diff-strict-'));
+  runCli(['init', dir, '--workflow', 'prototype', '--name', 'StrictApp'], dir);
+
+  const exportDir = path.join(dir, 'warn-export');
+  fs.mkdirSync(exportDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(exportDir, 'Widget.tsx'),
+    'export function Widget() { return <div style={{ color: "#000" }} />; }\n'
+  );
+
+  const nonStrict = diffSandbox(dir, exportDir, { strict: false });
+  assert.equal(nonStrict.ok, true);
+  assert.equal(nonStrict.scannerFindings.some((f) => f.ruleId === 'UI-UNTINTED-PURE-COLOR'), true);
+  assert.equal(nonStrict.contractMismatches.length, 0);
+
+  const strictRes = diffSandbox(dir, exportDir, { strict: true });
+  assert.equal(strictRes.ok, false);
+});
+
+test('CLI supports --version, --help, brief --out, sandbox pack --out, verify --json, and exits 1 on unknown command', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-cli-flags-'));
+  runCli(['init', dir, '--workflow=greenfield', '--name=FlagApp'], dir);
+
+  const versionOut = runCli(['--version'], dir).trim();
+  assert.match(versionOut, /^\d+\.\d+\.\d+/);
+
+  const helpOut = runCli(['--help'], dir);
+  assert.match(helpOut, /relay init/);
+  assert.match(helpOut, /relay snapshot/);
+  assert.match(helpOut, /relay brief/);
+  assert.match(helpOut, /relay verify/);
+  assert.match(helpOut, /relay sandbox pack/);
+  assert.match(helpOut, /relay sandbox diff/);
+  assert.match(helpOut, /relay modules/);
+
+  const briefFile = path.join(dir, 'out-brief.md');
+  runCli(['brief', 'prod', '--out', briefFile], dir);
+  assert.equal(fs.existsSync(briefFile), true);
+  assert.match(fs.readFileSync(briefFile, 'utf8'), /FlagApp/);
+
+  const packFile = path.join(dir, 'out-pack.md');
+  runCli(['sandbox', 'pack', '--out', packFile], dir);
+  assert.equal(fs.existsSync(packFile), true);
+  assert.match(fs.readFileSync(packFile, 'utf8'), /WorkspaceItemSchema/);
+
+  const verifyJson = JSON.parse(runCli(['verify', '--role', 'prod', '--skip-tests', '--json'], dir));
+  assert.equal(verifyJson.ok, true);
+  assert.equal(verifyJson.role, 'prod');
+
+  let unknownFailed = false;
+  try {
+    runCli(['nonexistent-cmd'], dir);
+  } catch (err) {
+    unknownFailed = true;
+    assert.equal(err.status, 1);
+  }
+  assert.equal(unknownFailed, true);
+});

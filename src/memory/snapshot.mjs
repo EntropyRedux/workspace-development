@@ -60,7 +60,10 @@ function resolveProjectName(rootDir) {
       const firstLine = fs.readFileSync(contextPath, 'utf8').split(/\r?\n/, 1)[0]?.trim() ?? '';
       const headingMatch = firstLine.match(/^#\s+(.+)$/);
       if (headingMatch && headingMatch[1].trim()) {
-        return headingMatch[1].trim();
+        const cleaned = headingMatch[1].trim().replace(/\s*[—–-]\s*Project Context$/i, '').trim();
+        if (cleaned) {
+          return cleaned;
+        }
       }
     } catch {
       // Fall through to directory basename
