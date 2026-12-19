@@ -227,6 +227,24 @@ test('non-JSON snapshot and verify show real lineCount, failing gate details, an
     }
     assert.equal(unknownEqFailed, true);
     assert.match(unknownEqStderr, /Unknown flag: --unknown/);
+
+    // Missing/mismatched role baseline surfaces an explicit warning in relay verify
+    let mismatchOut = '';
+    try {
+      runCli(['verify', '--role', 'auditor', '--skip-tests'], dir);
+    } catch (err) {
+      mismatchOut = err.stdout;
+    }
+    assert.match(mismatchOut, /No active session baseline for "auditor" \(last session was "prod"\)/);
+
+    // relay brief auditor --phase pass2 works and invalid --phase fails loudly
+    fs.writeFileSync(path.join(dir, '.relay', 'handoffs', 'prod.md'), 'RECONCILE_NOTE_42\n');
+    const pass2Out = runCli(['brief', 'auditor', '--phase', 'pass2'], dir);
+    assert.match(pass2Out, /RECONCILE_NOTE_42/);
+    assert.throws(
+      () => runCli(['brief', 'auditor', '--phase', 'bogus'], dir),
+      /Invalid --phase value/
+    );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

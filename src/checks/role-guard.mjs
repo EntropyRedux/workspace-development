@@ -217,13 +217,16 @@ export function checkRoleGuard(rootDir, role) {
 
   const sessionPath = path.join(rootDir, '.relay', 'state', 'session.json');
   const sessionRes = readJsonSafe(sessionPath);
+  const rawSession =
+    sessionRes.ok && sessionRes.data && typeof sessionRes.data === 'object' ? sessionRes.data : null;
   const baseline =
-    sessionRes.ok &&
-    sessionRes.data &&
-    typeof sessionRes.data === 'object' &&
-    (!sessionRes.data.role || sessionRes.data.role === role)
-      ? sessionRes.data
-      : null;
+    rawSession && (!rawSession.role || rawSession.role === role) ? rawSession : null;
+  const baselineWarning =
+    baseline !== null
+      ? null
+      : rawSession?.role
+        ? `No active session baseline for "${role}" (last session was "${rawSession.role}") — run "relay brief ${role}" before editing to enable uncommitted-handoff tracking.`
+        : `No active session baseline for "${role}" — run "relay brief ${role}" before editing to enable uncommitted-handoff tracking.`;
 
   const { mode, changedFiles } = computeDeltaSinceBaseline(rootDir, baseline);
 
@@ -232,6 +235,7 @@ export function checkRoleGuard(rootDir, role) {
       status: 'fail',
       role,
       mode,
+      baselineWarning,
       checkedFiles: changedFiles,
       violations: [{ file: '.', reason: `Unknown role "${role}"` }],
     };
@@ -252,6 +256,7 @@ export function checkRoleGuard(rootDir, role) {
     status: violations.length === 0 ? 'pass' : 'fail',
     role,
     mode,
+    baselineWarning,
     checkedFiles: changedFiles,
     violations,
   };

@@ -42,6 +42,7 @@ const VALUE_FLAGS = new Set([
   'out',
   'learnings-lines',
   'role',
+  'phase',
   'component',
 ]);
 
@@ -67,8 +68,8 @@ function getHelpText() {
     '  relay init [dir] [--target <dir>] [--workflow <greenfield|prototype|continue>]',
     '                   [--packs <csv>] [--name <name>] [--adapter <id>] [--force]',
     '  relay snapshot [--json] [--path <dir>]',
-    '  relay brief <role> [--workflow <name>] [--copy] [--out <file>]',
-    '                     [--include-local] [--learnings-lines <n>]',
+    '  relay brief <role> [--workflow <name>] [--phase <pass1|pass2|plan|verify>]',
+    '                     [--copy] [--out <file>] [--include-local] [--learnings-lines <n>]',
     '  relay verify [--role <role>] [--diff] [--strict] [--skip-tests]',
     '               [--allow-red-tests] [--json]',
     '  relay sandbox pack [--component <path>] [--copy] [--out <file>]',
@@ -229,8 +230,14 @@ function handleBrief(args, flags) {
     learningsLines = parsed;
   }
 
+  const validPhases = new Set(['pass1', 'pass2', 'plan', 'verify']);
+  if (flags.phase !== undefined && !validPhases.has(flags.phase)) {
+    throw new Error(`Invalid --phase value: ${flags.phase} (expected pass1, pass2, plan, or verify)`);
+  }
+
   const result = buildBrief(rootDir, role, {
     workflow: flags.workflow,
+    phase: flags.phase,
     includeLocal: Boolean(flags['include-local']),
     learningsLines,
   });
@@ -267,6 +274,9 @@ function handleVerify(flags) {
     `Relay Verify (${result.role ?? 'general'}): ${result.ok ? 'PASS' : 'FAIL'}`,
     `  Role Guard:    ${gates.roleGuard.status}`,
   ];
+  if (gates.roleGuard.baselineWarning) {
+    lines.push(`    ! ${gates.roleGuard.baselineWarning}`);
+  }
   if (gates.roleGuard.status === 'fail' && Array.isArray(gates.roleGuard.violations)) {
     for (const v of gates.roleGuard.violations) {
       lines.push(`    - ${v.file}: ${v.reason}`);

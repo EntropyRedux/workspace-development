@@ -228,3 +228,17 @@ test('buildBrief handles sandbox role via default packSandbox and supports custo
   assert.equal(custom.role, 'sandbox');
   assert.match(custom.text, /SANDBOX_PACKED:.*:prototype/);
 });
+
+test('auditor brief --phase pass2/plan/verify includes audit.md and prod.md while pass1 stays blind', () => {
+  const dir = makeGitProject();
+  fs.writeFileSync(path.join(dir, '.relay/handoffs/audit.md'), '# Pass 1 Finding: F-01\n');
+  fs.writeFileSync(path.join(dir, '.relay/handoffs/prod.md'), '# Prod Reconciliation: Accepted F-01\n');
+
+  const pass1 = buildBrief(dir, 'auditor');
+  assert.doesNotMatch(pass1.text, /Prod Reconciliation: Accepted F-01/);
+
+  const pass2 = buildBrief(dir, 'auditor', { phase: 'pass2' });
+  assert.match(pass2.text, /Audit Pass 2 — Reconciliation Verification/);
+  assert.match(pass2.text, /Pass 1 Finding: F-01/);
+  assert.match(pass2.text, /Prod Reconciliation: Accepted F-01/);
+});

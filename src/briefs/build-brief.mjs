@@ -154,8 +154,29 @@ export function buildBrief(rootDir, role, opts = {}) {
   }
 
   // 6. Role-isolated handoffs
-  // Explicitly NEVER include .relay/handoffs/prod.md when role === 'auditor'.
-  if (role === 'prod') {
+  // Explicitly NEVER include .relay/handoffs/prod.md during Blind Audit Pass 1 (default).
+  // Follow-up audit phases (pass2, plan, verify) explicitly opt in via opts.phase to verify
+  // Prod's reconciliations, remediation plan, or completed fixes against the codebase.
+  const auditPhase = role === 'auditor' ? (opts.phase ?? 'pass1') : null;
+  if (role === 'auditor' && auditPhase !== 'pass1') {
+    const phaseLabels = {
+      pass2: 'Audit Pass 2 — Reconciliation Verification',
+      plan: 'Audit Plan Review — Remediation Plan Approval',
+      verify: 'Post-Execution Verification Audit',
+    };
+    const label = phaseLabels[auditPhase] ?? `Audit Phase: ${auditPhase}`;
+    sections.push(
+      `## Active Audit Phase\n\n**${label}** (\`--phase ${auditPhase}\`). Verify every claim in Prod's handoff directly against the actual codebase before updating \`.relay/handoffs/audit.md\`.`
+    );
+    const auditText = readTextIfExists(path.join(absRoot, '.relay', 'handoffs', 'audit.md'));
+    if (auditText !== null && auditText.trim().length > 0) {
+      sections.push(`## Prior Auditor Handoff\n\n${auditText.trim()}`);
+    }
+    const prodText = readTextIfExists(path.join(absRoot, '.relay', 'handoffs', 'prod.md'));
+    if (prodText !== null && prodText.trim().length > 0) {
+      sections.push(`## Prod Reconciliation / Plan Handoff (Verify Against Code)\n\n${prodText.trim()}`);
+    }
+  } else if (role === 'prod') {
     const auditText = readTextIfExists(path.join(absRoot, '.relay', 'handoffs', 'audit.md'));
     if (auditText !== null && auditText.trim().length > 0) {
       sections.push(`## Auditor Handoff\n\n${auditText.trim()}`);
