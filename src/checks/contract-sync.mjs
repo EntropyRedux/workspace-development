@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { sha256File, toPosix, walkFiles } from '../core/fs.mjs';
+import { matchesAnyGlob, sha256File, toPosix, walkFiles } from '../core/fs.mjs';
 import { DEFAULT_CONFIG } from '../core/config.mjs';
 
 const CODE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
@@ -77,9 +77,10 @@ export function findAdHocRedeclares(targetDir, symbols, opts = {}) {
     )
   );
 
+  const ignoreGlobs = Array.isArray(opts.ignoreGlobs) ? opts.ignoreGlobs : [];
   const relFiles = walkFiles(resolvedTarget, {
     extensions: CODE_EXTENSIONS,
-    ignoreGlobs: Array.isArray(opts.ignoreGlobs) ? opts.ignoreGlobs : [],
+    ignoreGlobs,
   });
 
   const findings = [];
@@ -90,6 +91,11 @@ export function findAdHocRedeclares(targetDir, symbols, opts = {}) {
       continue;
     }
 
+    const displayPath = toPosix(path.relative(rootDir, absPath));
+    if (ignoreGlobs.length > 0 && matchesAnyGlob(displayPath, ignoreGlobs)) {
+      continue;
+    }
+
     let content;
     try {
       content = fs.readFileSync(absPath, 'utf8');
@@ -97,7 +103,6 @@ export function findAdHocRedeclares(targetDir, symbols, opts = {}) {
       continue;
     }
 
-    const displayPath = toPosix(path.relative(rootDir, absPath));
     const lines = content.split(/\r?\n/);
 
     for (let i = 0; i < lines.length; i += 1) {

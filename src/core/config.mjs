@@ -21,6 +21,8 @@ export const DEFAULT_CONFIG = Object.freeze({
   testCommands: null,
 });
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -32,6 +34,9 @@ function deepClone(value) {
   if (isPlainObject(value)) {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
+      if (UNSAFE_KEYS.has(k)) {
+        continue;
+      }
       out[k] = deepClone(v);
     }
     return out;
@@ -45,6 +50,9 @@ function deepMerge(target, source) {
     return result;
   }
   for (const [key, value] of Object.entries(source)) {
+    if (UNSAFE_KEYS.has(key)) {
+      continue;
+    }
     if (isPlainObject(value) && isPlainObject(result[key])) {
       result[key] = deepMerge(result[key], value);
     } else if (value !== undefined) {

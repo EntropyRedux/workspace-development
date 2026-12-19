@@ -165,3 +165,69 @@ test('CLI supports --version, --help, brief --out, sandbox pack --out, verify --
   }
   assert.equal(unknownFailed, true);
 });
+
+test('non-JSON snapshot and verify show real lineCount, failing gate details, and reject --unknown=value', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-cli-human-'));
+  try {
+    runCli(['init', dir, '--workflow=greenfield', '--name=HumanApp'], dir);
+
+    // Non-JSON snapshot reports actual N/150 lines (never undefined)
+    const snapText = runCli(['snapshot'], dir);
+    assert.match(snapText, /Context Health:\s+\d+\/150 lines/);
+    assert.doesNotMatch(snapText, /undefined\/150/);
+
+    // Non-JSON verify on clean repo reports actual N/150 lines
+    const okVerifyText = runCli(['verify', '--skip-tests'], dir);
+    assert.match(okVerifyText, /Relay Verify \(general\): PASS/);
+    assert.match(okVerifyText, /Context Lint:\s+ok \(\d+\/150 lines\)/);
+    assert.doesNotMatch(okVerifyText, /undefined\/150/);
+
+    // Introduce scanner CRITICAL, contract redeclare, missing context sections, and failing test
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'bad.ts'),
+      'export interface WorkspaceItem { id: number }\nconst x = eval("1");\n'
+    );
+    fs.writeFileSync(path.join(dir, '.relay', 'memory', 'context.md'), '## Goal\nShort.\n');
+    const cfgPath = path.join(dir, '.relay', 'config.json');
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    cfg.testCommands = [['node', '-e', 'console.error("failing-suite"); process.exit(1)']];
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    // Capture prod baseline and violate deny ACL (.relay/handoffs/audit.md)
+    runCli(['brief', 'prod'], dir);
+    fs.writeFileSync(path.join(dir, '.relay', 'handoffs', 'audit.md'), '# illegal prod edit\n');
+
+    let verifyFailed = false;
+    let verifyOut = '';
+    try {
+      runCli(['verify', '--role', 'prod'], dir);
+    } catch (err) {
+      verifyFailed = true;
+      verifyOut = err.stdout;
+    }
+    assert.equal(verifyFailed, true);
+    assert.match(verifyOut, /Relay Verify \(prod\): FAIL/);
+    assert.match(verifyOut, /\.relay\/handoffs\/audit\.md/);
+    assert.match(verifyOut, /\[REDECLARE\] WorkspaceItem at src\/bad\.ts:1/);
+    assert.match(verifyOut, /\[CRITICAL\] CORE-DANGEROUS-EVAL src\/bad\.ts:2/);
+    assert.match(verifyOut, /exit 1.*failing-suite/);
+    assert.match(verifyOut, /Context Lint:\s+missing sections \(\d+\/150 lines\)/);
+    assert.doesNotMatch(verifyOut, /undefined\/150/);
+
+    // Unknown --key=value flag must be rejected
+    let unknownEqFailed = false;
+    let unknownEqStderr = '';
+    try {
+      runCli(['snapshot', '--unknown=value'], dir);
+    } catch (err) {
+      unknownEqFailed = true;
+      unknownEqStderr = err.stderr;
+      assert.equal(err.status, 1);
+    }
+    assert.equal(unknownEqFailed, true);
+    assert.match(unknownEqStderr, /Unknown flag: --unknown/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

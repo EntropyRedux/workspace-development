@@ -64,7 +64,7 @@ function getHelpText() {
     'relay — Zero-dependency multi-agent workspace engine',
     '',
     'Usage:',
-    '  relay init [dir] [--target <dir>] [--workflow <greenfield|existing|prototype>]',
+    '  relay init [dir] [--target <dir>] [--workflow <greenfield|prototype|continue>]',
     '                   [--packs <csv>] [--name <name>] [--adapter <id>] [--force]',
     '  relay snapshot [--json] [--path <dir>]',
     '  relay brief <role> [--workflow <name>] [--copy] [--out <file>]',
@@ -99,6 +99,9 @@ function parseArgs(argv) {
       if (eqIdx !== -1) {
         const key = token.slice(2, eqIdx);
         const val = token.slice(eqIdx + 1);
+        if (!BOOLEAN_FLAGS.has(key) && !VALUE_FLAGS.has(key)) {
+          throw new Error(`Unknown flag: --${key}`);
+        }
         flags[key] = BOOLEAN_FLAGS.has(key) ? val !== 'false' && val !== '0' : val;
         continue;
       }
@@ -201,7 +204,7 @@ function handleSnapshot(flags) {
     `Contracts: ${snapshot.contracts.exists ? `${snapshot.contracts.path} (${snapshot.contracts.schemas.length} schemas, ${snapshot.contracts.types.length} types)` : 'none'}`,
     `Diff Scan: ${snapshot.diffScan.summary.total} findings (${snapshot.diffScan.summary.bySeverity.CRITICAL} CRITICAL)`,
     `Last Verify: ${snapshot.lastVerify.exists ? `${snapshot.lastVerify.data?.ok ? 'PASS' : 'FAIL'}${snapshot.lastVerify.stale ? ' (STALE)' : ''}` : 'none'}`,
-    `Context Health: ${snapshot.contextHealth.lines}/${snapshot.contextHealth.maxLines} lines${snapshot.contextHealth.overCap ? ' (OVER CAP)' : ''}`,
+    `Context Health: ${snapshot.contextHealth.lineCount}/${snapshot.contextHealth.maxLines} lines${!snapshot.contextHealth.exists ? ' (MISSING)' : snapshot.contextHealth.overCap ? ' (OVER CAP)' : snapshot.contextHealth.missingSections?.length ? ` (missing ${snapshot.contextHealth.missingSections.length} sections)` : ''}`,
     `Active Packs: ${snapshot.activePacks.join(', ')}`,
     `Duration: ${snapshot.durationMs}ms`,
   ];
@@ -252,14 +255,71 @@ function handleVerify(flags) {
   }
 
   const { gates } = result;
+  const contextStatus = !gates.contextLint.exists
+    ? 'missing'
+    : gates.contextLint.overCap
+      ? 'over cap'
+      : gates.contextLint.missingSections?.length > 0
+        ? 'missing sections'
+        : 'ok';
+
   const lines = [
     `Relay Verify (${result.role ?? 'general'}): ${result.ok ? 'PASS' : 'FAIL'}`,
     `  Role Guard:    ${gates.roleGuard.status}`,
-    `  Contract Sync: ${gates.contractSync.status}`,
-    `  Scanner:       ${gates.scanner.status} (${gates.scanner.summary.total} findings, ${gates.scanner.summary.bySeverity.CRITICAL} CRITICAL)`,
-    `  Tests:         ${gates.tests.status}`,
-    `  Context Lint:  ${gates.contextLint.overCap ? 'over cap' : 'ok'} (${gates.contextLint.lines}/${gates.contextLint.maxLines} lines)`,
   ];
+  if (gates.roleGuard.status === 'fail' && Array.isArray(gates.roleGuard.violations)) {
+    for (const v of gates.roleGuard.violations) {
+      lines.push(`    - ${v.file}: ${v.reason}`);
+    }
+  }
+
+  lines.push(`  Contract Sync: ${gates.contractSync.status}`);
+  if (gates.contractSync.status === 'fail') {
+    for (const m of gates.contractSync.mirrorMismatches ?? []) {
+      const expectedShort = typeof m.expected === 'string' ? m.expected.slice(0, 8) : String(m.expected);
+      const actualShort =
+        m.actual === 'MISSING'
+          ? 'MISSING'
+          : typeof m.actual === 'string'
+            ? m.actual.slice(0, 8)
+            : String(m.actual);
+      lines.push(`    - [MIRROR] ${m.path} (expected ${expectedShort}, got ${actualShort})`);
+    }
+    for (const r of gates.contractSync.adHocRedeclares ?? []) {
+      lines.push(`    - [REDECLARE] ${r.symbol} at ${r.file}:${r.line}`);
+    }
+  }
+
+  lines.push(
+    `  Scanner:       ${gates.scanner.status} (${gates.scanner.summary.total} findings, ${gates.scanner.summary.bySeverity.CRITICAL} CRITICAL)`
+  );
+  if (gates.scanner.status === 'fail' && Array.isArray(gates.scanner.findings)) {
+    for (const f of gates.scanner.findings) {
+      lines.push(`    - [${f.severity}] ${f.ruleId} ${f.file}:${f.line} — ${f.description}`);
+    }
+  }
+
+  lines.push(`  Tests:         ${gates.tests.status}`);
+  if (gates.tests.status === 'fail' && Array.isArray(gates.tests.runs)) {
+    for (const run of gates.tests.runs) {
+      if (run.ok) continue;
+      const trimmed = String(run.output ?? '')
+        .trim()
+        .replace(/\s+/g, ' ');
+      const snippet = trimmed.length > 200 ? `${trimmed.slice(0, 197)}...` : trimmed;
+      lines.push(
+        `    - ${run.label} (exit ${run.exitCode})${snippet ? `: ${snippet}` : ''}`
+      );
+    }
+  }
+
+  lines.push(
+    `  Context Lint:  ${contextStatus} (${gates.contextLint.lineCount}/${gates.contextLint.maxLines} lines)`
+  );
+  if (gates.contextLint.exists && gates.contextLint.missingSections?.length > 0) {
+    lines.push(`    - Missing sections: ${gates.contextLint.missingSections.join(', ')}`);
+  }
+
   process.stdout.write(`${lines.join('\n')}\n`);
   return result.exitCode;
 }

@@ -122,6 +122,14 @@ test('core pack detects mock data, eval, unsanitized HTML, silent catch, nested 
   });
   assert.equal(inTest.some((f) => f.ruleId === 'CORE-MOCK-DATA'), false);
 
+  // Equality comparisons against fake* variables are not mock data declarations
+  const comparisons = scanContent(
+    'src/flags.ts',
+    'if (fakeMode === true || fakeData == null) { run(); }\n',
+    { packs: getPacks(['core']) }
+  );
+  assert.equal(comparisons.some((f) => f.ruleId === 'CORE-MOCK-DATA'), false);
+
   // Bounded subscribe with AbortController or unsubscribe is allowed
   const bounded = scanContent(
     'src/sub.ts',

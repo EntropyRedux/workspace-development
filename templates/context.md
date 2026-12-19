@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}} — Project Context
 
-> Keep this file concise and under 150 lines. Run `relay doctor` or `relay verify` to check compliance.
+> Keep this file concise and under 150 lines. Run `relay snapshot` or `relay verify --strict` to check compliance.
 
 ## Goal
 

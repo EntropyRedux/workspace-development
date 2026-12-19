@@ -119,6 +119,17 @@ test('loadConfig merges defaults and surfaces malformed JSON warning without cra
     assert.equal(custom.config.contextMaxLines, 200);
     assert.equal(custom.config.learningsBriefLines, DEFAULT_CONFIG.learningsBriefLines);
     assert.deepEqual(custom.config.packs, ['core', 'react']);
+
+    // Prototype-key guard prevents __proto__ / constructor / prototype pollution
+    fs.writeFileSync(
+      path.join(dir, '.relay/config.json'),
+      '{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"contextMaxLines":120}'
+    );
+    const safeCfg = loadConfig(dir);
+    assert.equal(safeCfg.config.contextMaxLines, 120);
+    assert.equal(({}).polluted, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(safeCfg.config, '__proto__'), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(safeCfg.config, 'constructor'), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

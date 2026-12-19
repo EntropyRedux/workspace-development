@@ -81,6 +81,20 @@ test('inspectContractSymbols, findAdHocRedeclares, and checkContractSync pass wh
   });
   assert.equal(leaked.length, 1);
   assert.deepEqual(leaked[0], { file: 'export/leaked.ts', line: 2, symbol: 'User' });
+
+  // Root-relative ignoreGlobs (e.g. src/generated/**) are respected by checkContractSync
+  fs.mkdirSync(path.join(dir, 'src/generated'), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'src/generated/types.ts'),
+    'export type User = { generated: true };\n'
+  );
+  const ignoredRes = checkContractSync(dir, {
+    ...DEFAULT_CONFIG,
+    contractMirrors: ['src/mirror.ts'],
+    ignoreGlobs: ['src/generated/**'],
+  });
+  assert.equal(ignoredRes.status, 'pass');
+  assert.equal(ignoredRes.adHocRedeclares.length, 0);
 });
 
 test('role-guard honors uncommitted handoff baseline: pre-existing dirty src does not fail auditor', () => {

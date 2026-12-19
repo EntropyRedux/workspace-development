@@ -42,12 +42,12 @@ relay brief prod --copy
 relay verify --role prod
 ```
 
-### 2. Existing Repo (`--workflow existing`)
+### 2. Continue / Existing Repo (`--workflow continue`)
 
 Drop Relay into an existing codebase without overwriting your files. `relay init` patches `AGENTS.md` inside delimited `<!-- relay:start -->` / `<!-- relay:end -->` markers, appends only missing runtime entries to `.gitignore`, and skips existing files unless `--force` is passed:
 
 ```bash
-relay init . --workflow existing
+relay init . --workflow continue
 relay snapshot
 relay brief auditor --copy   # Read-only blind audit (excludes prod.md)
 relay verify --role auditor  # Verifies role ACL without mutating last-verify.json
@@ -71,7 +71,7 @@ relay sandbox diff ./ai-export --strict --json
 
 | Command | Flags | Purpose |
 | --- | --- | --- |
-| `relay init [dir]` | `--target <dir>`, `--workflow <greenfield\|existing\|prototype>`, `--packs <csv>`, `--name <name>`, `--adapter <id>`, `--force` | Idempotently scaffold `.relay/`, templates, delimited `AGENTS.md` block, and `.gitignore` entries. |
+| `relay init [dir]` | `--target <dir>`, `--workflow <greenfield\|prototype\|continue>`, `--packs <csv>`, `--name <name>`, `--adapter <id>`, `--force` | Idempotently scaffold `.relay/`, templates, delimited `AGENTS.md` block, and `.gitignore` entries. |
 | `relay snapshot` | `--json`, `--path <dir>` | Generate fast (<200ms) workspace snapshot (`.relay/state/snapshot.json`) with git state, contract symbols, diff scan, and `last-verify` staleness. |
 | `relay brief <role>` | `--workflow <name>`, `--copy`, `--out <file>`, `--include-local`, `--learnings-lines <n>` | Assemble a role-isolated brief (`prod`, `auditor`, `tester`, `sandbox`) and capture a session baseline for role-guard enforcement. |
 | `relay verify` | `--role <role>`, `--diff`, `--strict`, `--skip-tests`, `--allow-red-tests`, `--json` | Run deterministic verification gates: Role ACL Guard, Contract Sync, Rule-Pack Scanner, Polyglot Test Runner, and Context Lint. Exits `0` on pass, `1` on fail. |

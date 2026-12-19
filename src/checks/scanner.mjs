@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { matchesGlob, toPosix, walkFiles } from '../core/fs.mjs';
+import { matchesAnyGlob, matchesGlob, toPosix, walkFiles } from '../core/fs.mjs';
 import { getPacks } from './pack-registry.mjs';
 import { registerBuiltinPacks } from './packs/index.mjs';
 
@@ -262,12 +262,22 @@ export function scanRepo(rootDir, opts = {}) {
 
   let relFiles;
   if (Array.isArray(opts.files)) {
-    relFiles = opts.files
-      .map((f) => {
-        const abs = path.isAbsolute(f) ? f : path.join(rootDir, f);
-        return toPosix(path.relative(rootDir, abs));
-      })
-      .sort();
+    const ignoreGlobs = Array.isArray(opts.ignoreGlobs) ? opts.ignoreGlobs : [];
+    const seen = new Set();
+    relFiles = [];
+    for (const f of opts.files) {
+      const abs = path.isAbsolute(f) ? f : path.join(rootDir, f);
+      const rel = toPosix(path.relative(rootDir, abs)).replace(/^\.\//, '');
+      if (seen.has(rel)) {
+        continue;
+      }
+      seen.add(rel);
+      if (ignoreGlobs.length > 0 && matchesAnyGlob(rel, ignoreGlobs)) {
+        continue;
+      }
+      relFiles.push(rel);
+    }
+    relFiles.sort();
   } else {
     relFiles = walkFiles(rootDir, {
       ignoreGlobs: opts.ignoreGlobs,

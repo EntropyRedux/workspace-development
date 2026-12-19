@@ -10,7 +10,7 @@
     "relay": "./bin/relay.mjs"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test tests"
   },
   "license": "MIT"
 }

@@ -172,7 +172,11 @@ export function buildBrief(rootDir, role, opts = {}) {
   for (const companion of companions) {
     if (typeof companion.readUserInbox === 'function') {
       try {
-        const inbox = companion.readUserInbox(absRoot);
+        const inbox = companion.readUserInbox(absRoot, {
+          rootDir: absRoot,
+          role,
+          workflow: opts.workflow ?? null,
+        });
         if (typeof inbox === 'string' && inbox.trim().length > 0) {
           inboxItems.push(inbox.trim());
         } else if (Array.isArray(inbox)) {

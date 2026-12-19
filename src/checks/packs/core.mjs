@@ -120,7 +120,7 @@ function findNestedScans(content) {
 }
 
 const MOCK_DATA_RE =
-  /(?:\bMOCK_[A-Z0-9_]+\b|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:Mock|Dummy|Fake)\s*(?::[^=\n]+)?=|\bfake[A-Z]\w*\s*(?::[^=\n]+)?=)/g;
+  /(?:\bMOCK_[A-Z0-9_]+\b|\b(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:Mock|Dummy|Fake)\s*(?::[^=\n]+)?=(?!=)|\bfake[A-Z]\w*\s*(?::[^=\n]+)?=(?!=))/g;
 
 const SUBSCRIBE_RE = /\.subscribe\s*\(/g;
 const SUBSCRIBE_GUARD_RE = /\b(?:unsubscribe|takeUntil|AbortController)\b/;

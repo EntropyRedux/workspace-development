@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ensureDir, readJsonSafe, toPosix, writeJson } from '../core/fs.mjs';
 import { DEFAULT_CONFIG } from '../core/config.mjs';
 import { detectAdapters, getAdapter } from '../adapters/registry.mjs';
@@ -7,7 +8,8 @@ import { detectAdapters, getAdapter } from '../adapters/registry.mjs';
 const DEFAULT_START_MARKER = '<!-- relay:start -->';
 const DEFAULT_END_MARKER = '<!-- relay:end -->';
 
-const TEMPLATES_DIR = path.resolve(import.meta.dirname, '../../templates');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const TEMPLATES_DIR = path.resolve(__dirname, '../../templates');
 
 const GITIGNORE_ENTRIES = [
   '.relay/state/',
@@ -143,7 +145,9 @@ export function initRepo(targetDir, opts = {}) {
       : path.basename(absTarget);
 
   const detected = detectAdapters(absTarget);
-  const requestedAdapter = opts.adapter ?? detected[0]?.id ?? 'generic';
+  const autoAdapter =
+    detected.find((a) => a.id !== 'generic')?.id ?? detected[0]?.id ?? 'generic';
+  const requestedAdapter = opts.adapter ?? autoAdapter;
   const adapter = getAdapter(requestedAdapter) ?? getAdapter('generic');
   const adapterId = adapter?.id ?? 'generic';
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { initRepo, patchDelimitedBlock } from '../src/memory/init.mjs';
 import { lintContext } from '../src/memory/context-lint.mjs';
 import { loadLocalOverlay } from '../src/memory/local-overlay.mjs';
@@ -122,7 +123,8 @@ test('loadLocalOverlay merges project and user gitignored overlays', () => {
 });
 
 test('templates contain zero personal paths or [cite:] artifacts and meet spec contracts', () => {
-  const tplRoot = path.resolve(import.meta.dirname, '../templates');
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const tplRoot = path.resolve(__dirname, '../templates');
   const files = walkFiles(tplRoot);
   assert.equal(files.length >= 11, true);
   for (const rel of files) {
