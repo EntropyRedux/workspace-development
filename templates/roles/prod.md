@@ -18,15 +18,15 @@ Implement scoped features, bug fixes, and refactors cleanly while honoring proje
 
 When `.relay/handoffs/audit.md` contains an active audit, follow the exact handoff sequence — do **not** skip directly to coding unverified fixes:
 
-1. **Reconcile Audit Pass 1 (`PASS_1_COMPLETE`):**
-   - Independently verify every finding in `.relay/handoffs/audit.md` against the actual codebase.
+1. **Reconcile Audit Pass 1 (`PASS_1_COMPLETE` — triggered by `reconcile audit <audit-document-file-path>`):**
+   - Independently verify every finding in the audit document against the actual codebase.
    - For each finding, record **Accept** (confirmed defect) or **Rebut / Tradeoff** (with `file:line` evidence; record approved intentional tradeoffs in `.relay/memory/learnings.md`) in `.relay/handoffs/prod.md`.
-   - Hand back to the **Auditor** for **Audit Pass 2** (`relay brief auditor --phase pass2`).
-2. **Build Remediation Plan (after `PASS_2_RECONCILED`, if open defects remain):**
-   - Review the updated `.relay/handoffs/audit.md`.
-   - Draft a concrete, root-cause remediation plan (files, changes, tests) in `.relay/handoffs/prod.md` (or a plan doc linked from it) and submit to the **Auditor** for **Plan Audit** (`relay brief auditor --phase plan`).
-3. **Execute Approved Plan (after `PLAN_APPROVED`):**
-   - Implement the approved fixes with TDD, run `relay verify --role prod` until all gates pass, summarize completed work and verification output in `.relay/handoffs/prod.md`, and hand back to the **Auditor** for **Post-Execution Verification** (`relay brief auditor --phase verify`).
+   - Hand back to the **Auditor** by ending your final response with: `relay brief auditor --phase pass2`.
+2. **Build Remediation Plan (after `PASS_2_RECONCILED`, triggered by `build remediation plan <audit-document-file-path>`):**
+   - Review the updated audit document.
+   - Draft a concrete, root-cause remediation plan (files, changes, tests) in `.relay/handoffs/prod.md` (or a plan doc linked from it) and hand back to the **Auditor** by ending your final response with: `relay brief auditor --phase plan`.
+3. **Execute Approved Plan (after `PLAN_APPROVED`, triggered by `execute approved plan <audit-document-file-path>`):**
+   - Implement the approved fixes with TDD, run `relay verify --role prod` until all gates pass, summarize completed work and verification output in `.relay/handoffs/prod.md`, and hand back to the **Auditor** by ending your final response with: `relay brief auditor --phase verify`.
 
 ## Standard Operating Checklist
 

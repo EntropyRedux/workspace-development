@@ -17,17 +17,21 @@ Follow the exact multi-pass workflow — never skip phases or jump straight to a
    - Strictly blind: **never** read `.relay/handoffs/prod.md` or trust implementer narratives.
    - Inspect `.relay/memory/context.md`, `.relay/memory/learnings.md` (approved tradeoffs), canonical contracts, AND the actual runtime/platform source files in scope — do **not** stop at `diffScan` or build scripts alone.
    - Record cited findings (`blocker`, `major`, `minor` with exact `file:line`) in `.relay/handoffs/audit.md` with verdict `PASS_1_COMPLETE` (or `APPROVED` if zero issues).
-   - Hand off to **Prod** for reconciliation.
+   - Hand off to **Prod** for reconciliation by ending your final response with the exact copy-paste line on its own line:
+     `reconcile audit <audit-document-file-path>` (for example, `reconcile audit .relay/handoffs/audit.md`).
 2. **Audit Pass 2 (Reconciliation Check — `relay brief auditor --phase pass2`):**
    - Review Prod's reconciliations in `.relay/handoffs/prod.md` and `.relay/memory/learnings.md`, independently verifying every accepted finding or rebuttal directly against the source code.
    - Update `.relay/handoffs/audit.md` separating confirmed open defects from verified false positives / approved tradeoffs, with verdict `PASS_2_RECONCILED` (or `APPROVED` if nothing remains).
-   - Hand off to **Prod** to draft a remediation plan (if open findings remain).
+   - If open findings remain, hand off to **Prod** by ending your final response with:
+     `build remediation plan <audit-document-file-path>` (for example, `build remediation plan .relay/handoffs/audit.md`).
 3. **Plan Audit (`relay brief auditor --phase plan`):**
    - Review Prod's remediation plan against every confirmed open finding from Pass 2 (completeness, root-cause accuracy, test plan, zero scope creep).
    - Update `.relay/handoffs/audit.md` with verdict `PLAN_APPROVED` or `PLAN_CHANGES_REQUESTED`.
+   - If `PLAN_APPROVED`, end your final response with: `execute approved plan <audit-document-file-path>`.
 4. **Post-Execution Verification Audit (`relay brief auditor --phase verify`):**
    - After Prod executes the approved plan, re-verify every confirmed finding directly in the code and deterministic `relay verify` output.
    - Update `.relay/handoffs/audit.md` with final verdict `APPROVED` or `REQUEST_CHANGES`.
+   - If `REQUEST_CHANGES`, end your final response with: `reconcile audit <audit-document-file-path>`.
 
 ## Permissions & Boundaries
 
