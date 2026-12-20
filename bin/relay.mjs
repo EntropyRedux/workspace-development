@@ -69,7 +69,7 @@ function getHelpText() {
     '  relay init [dir] [--target <dir>] [--workflow <greenfield|prototype|continue>]',
     '                   [--packs <csv>] [--name <name>] [--adapter <id>] [--slim] [--force]',
     '  relay snapshot [--json] [--path <dir>]',
-    '  relay brief <role> [--workflow <name>] [--phase <pass1|pass2|plan|verify>]',
+    '  relay brief <role> [--workflow <name>] [--phase <pass1|pass2|plan|verify|reconcile|execute>]',
     '                     [--copy] [--out <file>] [--include-local] [--learnings-lines <n>]',
     '  relay verify [--role <role>] [--diff] [--strict] [--skip-tests]',
     '               [--allow-red-tests] [--json]',
@@ -282,9 +282,16 @@ function handleBrief(args, flags) {
     learningsLines = parsed;
   }
 
-  const validPhases = new Set(['pass1', 'pass2', 'plan', 'verify']);
-  if (flags.phase !== undefined && !validPhases.has(flags.phase)) {
-    throw new Error(`Invalid --phase value: ${flags.phase} (expected pass1, pass2, plan, or verify)`);
+  const validPhasesByRole = {
+    auditor: new Set(['pass1', 'pass2', 'plan', 'verify']),
+    prod: new Set(['reconcile', 'plan', 'execute']),
+  };
+  if (flags.phase !== undefined) {
+    const allowed = validPhasesByRole[role];
+    if (!allowed || !allowed.has(flags.phase)) {
+      const expected = allowed ? Array.from(allowed).join(', ') : 'none for this role';
+      throw new Error(`Invalid --phase value: ${flags.phase} (expected ${expected})`);
+    }
   }
 
   const result = buildBrief(rootDir, role, {
@@ -323,9 +330,10 @@ function handleVerify(flags) {
         ? 'missing sections'
         : 'ok';
 
+  const roleGuardPhase = gates.roleGuard.phase ? ` (phase: ${gates.roleGuard.phase})` : '';
   const lines = [
     `Relay Verify (${result.role ?? 'general'}): ${result.ok ? 'PASS' : 'FAIL'}`,
-    `  Role Guard:    ${gates.roleGuard.status}`,
+    `  Role Guard:    ${gates.roleGuard.status}${roleGuardPhase}`,
   ];
   if (gates.roleGuard.baselineWarning) {
     lines.push(`    ! ${gates.roleGuard.baselineWarning}`);

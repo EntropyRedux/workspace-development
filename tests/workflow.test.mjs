@@ -242,3 +242,34 @@ test('auditor brief --phase pass2/plan/verify includes audit.md and prod.md whil
   assert.match(pass2.text, /Pass 1 Finding: F-01/);
   assert.match(pass2.text, /Prod Reconciliation: Accepted F-01/);
 });
+
+test('prod --phase reconcile and --phase plan mechanically block source edits in role-guard', () => {
+  const dir = makeGitProject();
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/app.ts'), 'export const x = 1;\n');
+
+  // Reconcile phase: prod.md + learnings.md allowed, src/app.ts blocked
+  const recBrief = buildBrief(dir, 'prod', { phase: 'reconcile' });
+  assert.match(recBrief.text, /Active Phase Lock \(`--phase reconcile`\)/);
+  fs.writeFileSync(path.join(dir, '.relay/handoffs/prod.md'), '# Reconciled\n');
+  assert.equal(runVerify(dir, { role: 'prod', skipTests: true }).ok, true);
+
+  fs.writeFileSync(path.join(dir, 'src/app.ts'), 'export const x = 2;\n');
+  const recFail = runVerify(dir, { role: 'prod', skipTests: true });
+  assert.equal(recFail.ok, false);
+  assert.equal(recFail.gates.roleGuard.phase, 'reconcile');
+  assert.match(recFail.gates.roleGuard.violations[0].reason, /phase "reconcile"/);
+
+  // Plan phase: docs/plans/** allowed, src/app.ts blocked
+  buildBrief(dir, 'prod', { phase: 'plan' });
+  fs.writeFileSync(path.join(dir, 'docs/plans/fix.md'), '# Plan\n');
+  assert.equal(runVerify(dir, { role: 'prod', skipTests: true }).ok, true);
+
+  fs.writeFileSync(path.join(dir, 'src/app.ts'), 'export const x = 3;\n');
+  assert.equal(runVerify(dir, { role: 'prod', skipTests: true }).ok, false);
+
+  // Execute phase: src/app.ts unlocked
+  buildBrief(dir, 'prod', { phase: 'execute' });
+  fs.writeFileSync(path.join(dir, 'src/app.ts'), 'export const x = 4;\n');
+  assert.equal(runVerify(dir, { role: 'prod', skipTests: true }).ok, true);
+});

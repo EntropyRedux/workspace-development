@@ -146,13 +146,25 @@ export function loadRoles(rootDir) {
   return roles;
 }
 
-export function captureSessionBaseline(rootDir, role) {
+const PHASE_ACL_OVERRIDES = {
+  'prod:reconcile': {
+    allow: ['.relay/handoffs/prod.md', '.relay/memory/learnings.md'],
+    deny: [],
+  },
+  'prod:plan': {
+    allow: ['.relay/handoffs/prod.md', 'docs/plans/**'],
+    deny: [],
+  },
+};
+
+export function captureSessionBaseline(rootDir, role, opts = {}) {
   const gitState = getGitState(rootDir);
   const currentPaths = collectCurrentFiles(rootDir, gitState);
   const files = snapshotFileMap(rootDir, currentPaths);
 
   const baseline = {
     role,
+    phase: opts.phase ?? null,
     capturedAt: new Date().toISOString(),
     head: gitState.head,
     files,
@@ -229,11 +241,15 @@ export function checkRoleGuard(rootDir, role) {
         : `No active session baseline for "${role}" — run "relay brief ${role}" before editing to enable uncommitted-handoff tracking.`;
 
   const { mode, changedFiles } = computeDeltaSinceBaseline(rootDir, baseline);
+  const activePhase = baseline?.phase ?? null;
+  const phaseKey = activePhase ? `${role}:${activePhase}` : null;
+  const effectiveAcl = (phaseKey && PHASE_ACL_OVERRIDES[phaseKey]) || acl;
 
-  if (!acl) {
+  if (!effectiveAcl) {
     return {
       status: 'fail',
       role,
+      phase: activePhase,
       mode,
       baselineWarning,
       checkedFiles: changedFiles,
@@ -243,18 +259,27 @@ export function checkRoleGuard(rootDir, role) {
 
   const violations = [];
   for (const file of changedFiles) {
-    if (Array.isArray(acl.deny) && acl.deny.length > 0 && matchesAnyGlob(file, acl.deny)) {
+    if (
+      Array.isArray(effectiveAcl.deny) &&
+      effectiveAcl.deny.length > 0 &&
+      matchesAnyGlob(file, effectiveAcl.deny)
+    ) {
       violations.push({ file, reason: `Matched deny rule for role "${role}"` });
       continue;
     }
-    if (!matchesAnyGlob(file, acl.allow)) {
-      violations.push({ file, reason: `Not allowed by ACL for role "${role}"` });
+    if (!matchesAnyGlob(file, effectiveAcl.allow)) {
+      const reason =
+        phaseKey && PHASE_ACL_OVERRIDES[phaseKey]
+          ? `Not allowed during "${role}" phase "${activePhase}" (only ${effectiveAcl.allow.join(', ')} permitted)`
+          : `Not allowed by ACL for role "${role}"`;
+      violations.push({ file, reason });
     }
   }
 
   return {
     status: violations.length === 0 ? 'pass' : 'fail',
     role,
+    phase: activePhase,
     mode,
     baselineWarning,
     checkedFiles: changedFiles,

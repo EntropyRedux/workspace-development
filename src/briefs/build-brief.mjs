@@ -115,12 +115,22 @@ export function buildBrief(rootDir, role, opts = {}) {
 
   const { config } = loadConfig(absRoot);
   const snapshot = buildSnapshot(absRoot, { write: true });
-  const sessionBaseline = captureSessionBaseline(absRoot, role);
+  const sessionBaseline = captureSessionBaseline(absRoot, role, { phase: opts.phase ?? null });
 
   const sections = [];
 
   // 1. Role card
   sections.push(readRoleCard(absRoot, role));
+
+  if (role === 'prod' && (opts.phase === 'reconcile' || opts.phase === 'plan')) {
+    const allowedText =
+      opts.phase === 'reconcile'
+        ? '`.relay/handoffs/prod.md` and `.relay/memory/learnings.md`'
+        : '`.relay/handoffs/prod.md` and `docs/plans/**`';
+    sections.push(
+      `## Active Phase Lock (\`--phase ${opts.phase}\`)\n\n**MECHANICALLY ENFORCED:** Role Guard restricts writes to ${allowedText} only. Editing application source code or tests will FAIL \`relay verify --role prod\`. Do NOT bypass this workflow phase unless the user explicitly instructs you to.`
+    );
+  }
 
   // 2. Context
   const contextText = readTextIfExists(path.join(absRoot, '.relay', 'memory', 'context.md'));

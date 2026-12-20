@@ -16,19 +16,22 @@ Implement scoped features, bug fixes, and refactors cleanly while honoring proje
 
 ## Audit Reconciliation & Remediation Loop
 
-When `.relay/handoffs/audit.md` contains an active audit, follow the exact handoff sequence — do **not** skip directly to coding unverified fixes:
+When `.relay/handoffs/audit.md` contains an active audit, follow the exact handoff sequence — **NEVER skip or bypass any phase unless the user explicitly instructs you to bypass it**:
 
 1. **Reconcile Audit Pass 1 (`PASS_1_COMPLETE` — triggered by `reconcile audit <audit-document-file-path>`):**
-   - **DO NOT edit application source code or tests during reconciliation.**
+   - Run `relay brief prod --phase reconcile` FIRST so Role Guard mechanically locks writes to `.relay/handoffs/prod.md` and `.relay/memory/learnings.md`.
+   - **DO NOT edit application source code or tests during reconciliation** (Role Guard will fail `relay verify --role prod`).
    - Independently verify every finding in the audit document against the actual codebase.
    - For each finding, record **Accept** (confirmed defect) or **Rebut / Tradeoff** (with `file:line` evidence; record approved intentional tradeoffs in `.relay/memory/learnings.md`) in `.relay/handoffs/prod.md`.
-   - End your final response with this exact standalone copy-paste line for the Auditor:
+   - Run `relay verify --role prod --skip-tests` to confirm Role Guard passes, then end your final response with this exact standalone copy-paste line for the Auditor:
      `relay brief auditor --phase pass2`
 2. **Build Remediation Plan (after `PASS_2_RECONCILED`, triggered by `build remediation plan <audit-document-file-path>`):**
-   - **DO NOT edit application source code yet.**
-   - Review the updated audit document, draft a concrete root-cause remediation plan (files, changes, tests) in `.relay/handoffs/prod.md` (or `docs/plans/`), and end your final response with this exact standalone copy-paste line:
+   - Run `relay brief prod --phase plan` FIRST so Role Guard mechanically locks writes to `.relay/handoffs/prod.md` and `docs/plans/**`.
+   - **DO NOT edit application source code yet** (Role Guard will fail `relay verify --role prod`).
+   - Review the updated audit document, draft a concrete root-cause remediation plan (files, changes, tests) in `.relay/handoffs/prod.md` (or `docs/plans/`), run `relay verify --role prod --skip-tests`, and end your final response with this exact standalone copy-paste line:
      `relay brief auditor --phase plan`
 3. **Execute Approved Plan (after `PLAN_APPROVED`, triggered by `execute approved plan <audit-document-file-path>`):**
+   - Run `relay brief prod --phase execute` to unlock normal code edits.
    - Implement the approved fixes with TDD, run `relay verify --role prod` until all gates pass, summarize completed work and verification output in `.relay/handoffs/prod.md`, and end your final response with this exact standalone copy-paste line:
      `relay brief auditor --phase verify`
 
