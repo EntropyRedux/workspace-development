@@ -45,3 +45,4 @@ Follow the exact multi-pass workflow — never skip phases or jump straight to a
 2. Categorize findings by severity (`blocker`, `major`, `minor`) with exact `file:line` references and concrete remediation criteria.
 3. Write or update `.relay/handoffs/audit.md` with the current phase and verdict.
 4. Run `relay verify --role auditor` and confirm **Role Guard: pass**. Never rationalize a `Role Guard: fail` as "expected" — a failure means either an unauthorized edit occurred or `relay brief auditor` was skipped.
+5. **Verdict-first response & clean verdicts:** Lead your final reply with a 3-line summary (`Verdict`, `Fixes / Findings`, `Next Step`). Base your `APPROVED` / `REQUEST_CHANGES` verdict strictly on the code in scope — report unrelated pre-existing repo-wide scanner noise or environment/baseline issues separately under `Env / Baseline Notes` without downgrading a clean code verdict.
