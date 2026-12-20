@@ -149,3 +149,18 @@ test('templates contain zero personal paths or [cite:] artifacts and meet spec c
   const rolesTpl = JSON.parse(fs.readFileSync(path.join(tplRoot, 'roles.json'), 'utf8'));
   assert.deepEqual(rolesTpl, DEFAULT_ROLES);
 });
+
+test('initRepo scaffolds docs/backlog.md and docs/plans/, and --slim skips AGENTS.md and .relay/roles/', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-slim-'));
+  try {
+    initRepo(dir, { workflow: 'greenfield', name: 'SlimApp', slim: true });
+    assert.equal(fs.existsSync(path.join(dir, 'docs/backlog.md')), true);
+    assert.equal(fs.existsSync(path.join(dir, 'docs/plans')), true);
+    assert.match(fs.readFileSync(path.join(dir, 'docs/backlog.md'), 'utf8'), /# SlimApp — Backlog/);
+    assert.equal(fs.existsSync(path.join(dir, 'AGENTS.md')), false);
+    assert.equal(fs.existsSync(path.join(dir, '.relay/roles')), false);
+    assert.equal(fs.existsSync(path.join(dir, '.relay/memory/context.md')), true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

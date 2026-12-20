@@ -158,9 +158,10 @@ export function initRepo(targetDir, opts = {}) {
     skipped: [],
   };
 
-  // Ensure runtime directories exist
+  // Ensure runtime and planning directories exist
   ensureDir(path.join(absTarget, '.relay', 'state'));
   ensureDir(path.join(absTarget, '.relay', 'handoffs'));
+  ensureDir(path.join(absTarget, 'docs', 'plans'));
 
   // 1. .relay/config.json
   const configRel = '.relay/config.json';
@@ -203,15 +204,21 @@ export function initRepo(targetDir, opts = {}) {
     writeManagedFile(absTarget, '.relay/memory/design.md', readTemplate('design.md'), force, report);
   }
 
-  // 4. .relay/roles/*
-  for (const roleFile of ['prod.md', 'auditor.md', 'tester.md', 'sandbox.md']) {
-    writeManagedFile(
-      absTarget,
-      `.relay/roles/${roleFile}`,
-      readTemplate(path.join('roles', roleFile)),
-      force,
-      report
-    );
+  // 3b. docs/backlog.md (active issues, improvements, and roadmap)
+  const backlogContent = readTemplate('backlog.md').replaceAll('{{PROJECT_NAME}}', projectName);
+  writeManagedFile(absTarget, 'docs/backlog.md', backlogContent, force, report);
+
+  // 4. .relay/roles/* (skipped in --slim mode; relay brief falls back to central templates)
+  if (!opts.slim) {
+    for (const roleFile of ['prod.md', 'auditor.md', 'tester.md', 'sandbox.md']) {
+      writeManagedFile(
+        absTarget,
+        `.relay/roles/${roleFile}`,
+        readTemplate(path.join('roles', roleFile)),
+        force,
+        report
+      );
+    }
   }
 
   // 5. .relay/handoffs/* stubs
@@ -219,21 +226,23 @@ export function initRepo(targetDir, opts = {}) {
     writeManagedFile(absTarget, `.relay/handoffs/${role}.md`, stub, force, report);
   }
 
-  // 6. AGENTS.md (delimited block patch, always safe & idempotent)
-  const agentsPath = path.join(absTarget, 'AGENTS.md');
-  const agentsTpl = readTemplate('AGENTS.md');
-  const agentsExisted = fs.existsSync(agentsPath);
-  const existingAgents = agentsExisted ? fs.readFileSync(agentsPath, 'utf8') : '';
-  const patchedAgents = patchDelimitedBlock(existingAgents, agentsTpl);
+  // 6. AGENTS.md (delimited block patch, skipped in --slim mode when using global ~/.agents/AGENTS.md)
+  if (!opts.slim) {
+    const agentsPath = path.join(absTarget, 'AGENTS.md');
+    const agentsTpl = readTemplate('AGENTS.md');
+    const agentsExisted = fs.existsSync(agentsPath);
+    const existingAgents = agentsExisted ? fs.readFileSync(agentsPath, 'utf8') : '';
+    const patchedAgents = patchDelimitedBlock(existingAgents, agentsTpl);
 
-  if (!agentsExisted) {
-    fs.writeFileSync(agentsPath, patchedAgents, 'utf8');
-    report.created.push('AGENTS.md');
-  } else if (patchedAgents !== existingAgents) {
-    fs.writeFileSync(agentsPath, patchedAgents, 'utf8');
-    report.updated.push('AGENTS.md');
-  } else {
-    report.skipped.push('AGENTS.md');
+    if (!agentsExisted) {
+      fs.writeFileSync(agentsPath, patchedAgents, 'utf8');
+      report.created.push('AGENTS.md');
+    } else if (patchedAgents !== existingAgents) {
+      fs.writeFileSync(agentsPath, patchedAgents, 'utf8');
+      report.updated.push('AGENTS.md');
+    } else {
+      report.skipped.push('AGENTS.md');
+    }
   }
 
   // 7. .gitignore

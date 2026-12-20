@@ -71,7 +71,7 @@ relay sandbox diff ./ai-export --strict --json
 
 | Command | Flags | Purpose |
 | --- | --- | --- |
-| `relay init [dir]` | `--target <dir>`, `--workflow <greenfield\|prototype\|continue>`, `--packs <csv>`, `--name <name>`, `--adapter <id>`, `--force` | Idempotently scaffold `.relay/`, templates, delimited `AGENTS.md` block, and `.gitignore` entries. |
+| `relay init [dir]` | `--target <dir>`, `--workflow <greenfield\|prototype\|continue>`, `--packs <csv>`, `--name <name>`, `--adapter <id>`, `--slim`, `--force` | Idempotently scaffold `.relay/`, `docs/backlog.md`, `docs/plans/`, delimited `AGENTS.md` block, and `.gitignore` entries. Use `--slim` when using global `~/.agents/AGENTS.md` to skip per-repo `AGENTS.md` and `.relay/roles/`. |
 | `relay snapshot` | `--json`, `--path <dir>` | Generate fast (<200ms) workspace snapshot (`.relay/state/snapshot.json`) with git state, contract symbols, diff scan, and `last-verify` staleness. |
 | `relay brief <role>` | `--workflow <name>`, `--phase <pass1\|pass2\|plan\|verify>`, `--copy`, `--out <file>`, `--include-local`, `--learnings-lines <n>` | Assemble a role-isolated brief (`prod`, `auditor`, `tester`, `sandbox`) and capture a session baseline for role-guard enforcement. Auditor Pass 1 is strictly blind; `--phase pass2\|plan\|verify` opts into verifying Prod's reconciliations/plans. |
 | `relay verify` | `--role <role>`, `--diff`, `--strict`, `--skip-tests`, `--allow-red-tests`, `--json` | Run deterministic verification gates: Role ACL Guard, Contract Sync, Rule-Pack Scanner, Polyglot Test Runner, and Context Lint. Exits `0` on pass, `1` on fail. |

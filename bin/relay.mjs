@@ -23,6 +23,7 @@ const BOOLEAN_FLAGS = new Set([
   'help',
   'version',
   'force',
+  'slim',
   'json',
   'copy',
   'include-local',
@@ -66,7 +67,7 @@ function getHelpText() {
     '',
     'Usage:',
     '  relay init [dir] [--target <dir>] [--workflow <greenfield|prototype|continue>]',
-    '                   [--packs <csv>] [--name <name>] [--adapter <id>] [--force]',
+    '                   [--packs <csv>] [--name <name>] [--adapter <id>] [--slim] [--force]',
     '  relay snapshot [--json] [--path <dir>]',
     '  relay brief <role> [--workflow <name>] [--phase <pass1|pass2|plan|verify>]',
     '                     [--copy] [--out <file>] [--include-local] [--learnings-lines <n>]',
@@ -175,6 +176,7 @@ function handleInit(args, flags) {
     packs,
     name: flags.name,
     adapter: flags.adapter,
+    slim: Boolean(flags.slim),
     force: Boolean(flags.force),
   });
 
